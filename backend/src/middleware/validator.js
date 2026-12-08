@@ -44,8 +44,8 @@ export const validateProfileUpdatePayload = (req, res, next) => {
 
 export const validateCoverSavePayload = (req, res, next) => {
   const { coverType, coverData } = req.body;
-  if (!coverType || !['ASSIGNMENT', 'LAB_REPORT', 'LAB_INDEX', 'PROJECT'].includes(coverType)) {
-    return sendError(res, 'Valid coverType (ASSIGNMENT, LAB_REPORT, LAB_INDEX, PROJECT) is required.', 400);
+  if (!coverType || !['ASSIGNMENT', 'LAB_REPORT', 'LAB_INDEX', 'PROJECT', 'PROPOSAL'].includes(coverType)) {
+    return sendError(res, 'Valid coverType (ASSIGNMENT, LAB_REPORT, LAB_INDEX, PROJECT, PROPOSAL) is required.', 400);
   }
   if (!coverData || typeof coverData !== 'object') {
     return sendError(res, 'Structured coverData payload object is required.', 400);

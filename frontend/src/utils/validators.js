@@ -4,6 +4,37 @@
 export const validateCoverForm = (activeTab, data) => {
   if (!data) return { isValid: false, message: 'No form data available.' };
 
+  if (activeTab === 'proposal') {
+    if (!data.proposalType || !data.proposalTitle) {
+      return {
+        isValid: false,
+        message: 'Please fill in Proposal Heading and Proposal Title!',
+      };
+    }
+    if (!data.courseCode || !data.courseTitle) {
+      return {
+        isValid: false,
+        message: 'Please fill in Course Code and Course Title!',
+      };
+    }
+    if (!data.teacherName) {
+      return { isValid: false, message: 'Please fill in Teacher Name!' };
+    }
+    if (!data.proposalMembers || data.proposalMembers.length === 0) {
+      return { isValid: false, message: 'Please add at least one team member!' };
+    }
+    const hasValidMember = data.proposalMembers.some(
+      (member) => member.name && member.id
+    );
+    if (!hasValidMember) {
+      return {
+        isValid: false,
+        message: 'Please fill in Name and ID for at least one team member!',
+      };
+    }
+    return { isValid: true, message: '' };
+  }
+
   if (activeTab === 'project') {
     if (!data.courseCode || !data.courseTitle || !data.projectTitle) {
       return {

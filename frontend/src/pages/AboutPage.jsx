@@ -16,7 +16,7 @@ export const AboutPage = () => {
     project: "IIUC Cover Page Platform",
     description:
       "Developer of the IIUC Cover Page platform, focused on building modern academic tools that help students create professional documents easily.",
-    image: "/developer.png",
+    image: "/developer.jpg",
     skills: ["React", "Node.js", "Express", "MongoDB", "Google OAuth", "Vite", "Tailwind CSS"],
     socials: [
       {
@@ -156,7 +156,7 @@ export const AboutPage = () => {
                       src={developerInfo.image}
                       alt={developerInfo.name}
                       onError={() => setImgError(true)}
-                      className="relative w-36 h-36 rounded-full object-cover border-4 border-white shadow-xl group-hover:scale-105 transition-transform duration-300"
+                      className="relative w-36 h-36 rounded-full object-cover object-top border-4 border-white shadow-xl group-hover:scale-105 transition-transform duration-300"
                     />
                   ) : (
                     <div className="relative w-36 h-36 rounded-full bg-gradient-to-br from-[#006A4E] via-[#004d38] to-[#172554] text-white font-black text-3xl flex items-center justify-center border-4 border-white shadow-xl group-hover:scale-105 transition-transform duration-300">

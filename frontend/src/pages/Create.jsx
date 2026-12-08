@@ -15,6 +15,9 @@ import LabIndexForm from '../features/cover-generator/lab-index/LabIndexForm';
 import LabIndexCover from '../features/cover-generator/lab-index/LabIndexCover';
 import ProjectForm from '../features/cover-generator/project/ProjectForm';
 import ProjectCover from '../components/covers/ProjectCover';
+import ProposalForm from '../features/cover-generator/proposal/ProposalForm';
+import ProposalCover from '../features/cover-generator/proposal/ProposalCover';
+import ProposalCoverV2 from '../features/cover-generator/proposal/ProposalCoverV2';
 import DocumentSelector from '../components/create/DocumentSelector';
 import PreviewPanel from '../components/create/PreviewPanel';
 import StudentProfileCard from '../components/StudentProfileCard';
@@ -36,6 +39,8 @@ const Create = () => {
     setActiveTab,
     assignmentVersion,
     setAssignmentVersion,
+    proposalVersion,
+    setProposalVersion,
     error,
     setError,
     autoSaved,
@@ -46,11 +51,13 @@ const Create = () => {
     updateLabReportField,
     updateLabIndexField,
     setProjectData,
+    setProposalData,
     assignmentData,
     labReportData,
     labIndexData,
     projectData,
     groupMembers,
+    proposalMembers,
     attachedPdf,
     setAttachedPdf,
     removeAttachedPdf,
@@ -74,6 +81,7 @@ const Create = () => {
         'lab-report': 'labReport',
         'lab-index': 'labIndex',
         'project': 'project',
+        'proposal': 'proposal',
       };
       if (slugToTab[typeParam]) {
         setActiveTab(slugToTab[typeParam]);
@@ -105,6 +113,7 @@ const Create = () => {
         labReport: 'LAB_REPORT',
         labIndex: 'LAB_INDEX',
         project: 'PROJECT',
+        proposal: 'PROPOSAL',
       };
       await fetch(`${API}/drafts/save`, {
         method: 'POST',
@@ -135,6 +144,7 @@ const Create = () => {
       LAB_REPORT: 'labReport',
       LAB_INDEX: 'labIndex',
       PROJECT: 'project',
+      PROPOSAL: 'proposal',
     };
     const tab = typeToTab[coverType] || 'assignment';
     setActiveTab(tab);
@@ -148,6 +158,8 @@ const Create = () => {
         Object.entries(coverData).forEach(([k, v]) => updateLabIndexField(k, v));
       } else if (tab === 'project') {
         setProjectData(coverData);
+      } else if (tab === 'proposal') {
+        setProposalData(coverData);
       }
     }
     toast.success('Restored unfinished draft!');
@@ -175,6 +187,10 @@ const Create = () => {
       name = name || groupMembers[0].name || '';
       id = id || groupMembers[0].id || '';
     }
+    if (proposalMembers && proposalMembers.length > 0) {
+      name = name || proposalMembers[0].name || '';
+      id = id || proposalMembers[0].id || '';
+    }
 
     if (name || id || dept) {
       updateField('studentName', name);
@@ -193,6 +209,7 @@ const Create = () => {
     labIndexData.studentId,
     projectData.departmentName,
     groupMembers,
+    proposalMembers,
     updateField,
   ]);
 
@@ -202,6 +219,7 @@ const Create = () => {
       case 'labReport': return 'Lab Report Cover';
       case 'labIndex': return 'Lab Index Matrix';
       case 'project': return 'Group Project Cover';
+      case 'proposal': return 'Proposal Cover';
       default: return 'Cover Document';
     }
   };
@@ -238,6 +256,8 @@ const Create = () => {
         ? 'LabReport'
         : activeTab === 'project'
         ? 'ProjectReport'
+        : activeTab === 'proposal'
+        ? 'ProposalCover'
         : 'LabIndex';
 
     const mapType = {
@@ -245,6 +265,7 @@ const Create = () => {
       labReport: 'LAB_REPORT',
       labIndex: 'LAB_INDEX',
       project: 'PROJECT',
+      proposal: 'PROPOSAL',
     };
 
     const currentHash = getCoverHash(activeTab, currentData, attachedPdf);
@@ -430,6 +451,7 @@ const Create = () => {
             {activeTab === 'labReport' && <LabReportForm />}
             {activeTab === 'labIndex' && <LabIndexForm />}
             {activeTab === 'project' && <ProjectForm />}
+            {activeTab === 'proposal' && <ProposalForm />}
           </div>
 
           {/* Right Column: Live A4 Document Preview Panel */}
@@ -463,9 +485,44 @@ const Create = () => {
                 </div>
               </div>
             )}
+            {/* Proposal Template Version Switcher */}
+            {activeTab === 'proposal' && (
+              <div className="flex items-center justify-end gap-2 mb-3">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Template:</span>
+                <div className="flex items-center gap-1 bg-slate-100 rounded-full p-0.5">
+                  <button
+                    onClick={() => setProposalVersion('v1')}
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer ${
+                      proposalVersion === 'v1'
+                        ? 'bg-white text-[#006A4E] shadow-sm border border-slate-200'
+                        : 'text-slate-400 hover:text-slate-600'
+                    }`}
+                  >
+                    Classic V1
+                  </button>
+                  <button
+                    onClick={() => setProposalVersion('v2')}
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer flex items-center gap-1 ${
+                      proposalVersion === 'v2'
+                        ? 'bg-[#006A4E] text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-600'
+                    }`}
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    Modern V2
+                  </button>
+                </div>
+              </div>
+            )}
             <PreviewPanel
               title="Live A4 Document Preview"
-              badge={activeTab === 'assignment' && assignmentVersion === 'v2' ? 'Assignment Cover V2.0 ✦' : getActiveLabel()}
+              badge={
+                activeTab === 'assignment' && assignmentVersion === 'v2'
+                  ? 'Assignment Cover V2.0 ✦'
+                  : activeTab === 'proposal' && proposalVersion === 'v2'
+                  ? 'Proposal Cover V2.0 ✦'
+                  : getActiveLabel()
+              }
               error={error}
               onPDFDownload={handlePDFDownload}
               onJPGDownload={handleJPGDownload}
@@ -479,6 +536,8 @@ const Create = () => {
               {activeTab === 'labReport' && <LabReportCover data={currentData} />}
               {activeTab === 'labIndex' && <LabIndexCover data={currentData} />}
               {activeTab === 'project' && <ProjectCover {...currentData} />}
+              {activeTab === 'proposal' && proposalVersion === 'v2' && <ProposalCoverV2 data={currentData} />}
+              {activeTab === 'proposal' && proposalVersion !== 'v2' && <ProposalCover data={currentData} />}
             </PreviewPanel>
           </div>
         </div>
@@ -578,6 +637,8 @@ const Create = () => {
           {activeTab === 'labReport' && <LabReportCover data={currentData} />}
           {activeTab === 'labIndex' && <LabIndexCover data={currentData} />}
           {activeTab === 'project' && <ProjectCover {...currentData} />}
+          {activeTab === 'proposal' && proposalVersion === 'v2' && <ProposalCoverV2 data={currentData} />}
+          {activeTab === 'proposal' && proposalVersion !== 'v2' && <ProposalCover data={currentData} />}
         </div>
       </div>
     </div>

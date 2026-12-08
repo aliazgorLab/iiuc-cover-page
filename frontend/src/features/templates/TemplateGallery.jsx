@@ -142,6 +142,7 @@ export const TemplateGallery = () => {
             { id: 'LAB_REPORT', label: 'Lab Report' },
             { id: 'LAB_INDEX', label: 'Lab Index' },
             { id: 'PROJECT', label: 'Project' },
+            { id: 'PROPOSAL', label: 'Proposal' },
           ].map((cat) => (
             <button
               key={cat.id}
