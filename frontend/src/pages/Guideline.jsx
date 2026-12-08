@@ -29,7 +29,7 @@ const Guideline = () => {
   const proTips = [
     {
       icon: '👥',
-      text: 'Use the "Project" tab to add multiple group members (up to 4)!',
+      text: 'Use the "Project" tab to add up to six group members.',
     },
     {
       icon: '📝',

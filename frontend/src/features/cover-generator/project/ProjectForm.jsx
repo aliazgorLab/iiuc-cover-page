@@ -4,7 +4,7 @@ import FormInput from '../../../components/FormInput';
 import CourseSelector from '../../../components/CourseSelector';
 import TeacherSelector from '../../../components/TeacherSelector';
 import AcademicInfoToggle from '../../../components/AcademicInfoToggle';
-import { useCoverStore } from '../../../stores/useCoverStore';
+import { MAX_PROJECT_MEMBERS, useCoverStore } from '../../../stores/useCoverStore';
 
 export const ProjectForm = () => {
   const {
@@ -71,12 +71,12 @@ export const ProjectForm = () => {
         />
       </div>
 
-      {/* Group Members Section (Up to 4 Members) */}
+      {/* Group Members */}
       <div className="bento-card p-6 space-y-4">
         <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
           <span className="text-2xl">👥</span>
           <h3 className="text-lg font-bold text-gray-900">
-            Group Members ({groupMembers.length}/4)
+            Group Members ({groupMembers.length}/{MAX_PROJECT_MEMBERS})
           </h3>
         </div>
 
@@ -117,11 +117,11 @@ export const ProjectForm = () => {
 
           <button
             onClick={addMember}
-            disabled={groupMembers.length >= 4}
+            disabled={groupMembers.length >= MAX_PROJECT_MEMBERS}
             className="w-full py-3 border-2 border-dashed border-[#006A4E] text-[#006A4E] rounded-xl hover:bg-[#006A4E]/5 transition-all flex items-center justify-center gap-2 font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <Plus className="h-5 w-5" />
-            Add Group Member {groupMembers.length >= 4 && '(Max 4 Reached)'}
+            Add Group Member {groupMembers.length >= MAX_PROJECT_MEMBERS && `(Max ${MAX_PROJECT_MEMBERS} Reached)`}
           </button>
         </div>
       </div>

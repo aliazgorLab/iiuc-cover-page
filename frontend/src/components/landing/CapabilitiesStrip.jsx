@@ -6,7 +6,7 @@ export const CapabilitiesStrip = () => {
     { label: 'Assignment Cover', icon: FileText, desc: 'Single topic & teacher box' },
     { label: 'Lab Report Cover', icon: Microscope, desc: 'Experiment no & title' },
     { label: 'Lab Index Matrix', icon: Table, desc: 'Min 10 rows auto-padding' },
-    { label: 'Group Project Cover', icon: Users, desc: '1 to 4 member grid' },
+    { label: 'Group Project Cover', icon: Users, desc: 'Up to 6 members' },
   ];
 
   const specs = [

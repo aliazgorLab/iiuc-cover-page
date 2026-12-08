@@ -37,7 +37,7 @@ const defaultTemplates = [
     name: 'Standard IIUC Group Project Cover',
     slug: 'iiuc-standard-group-project',
     type: 'PROJECT',
-    description: 'Multi-member flexbox grid project report cover supporting team projects with 1 to 4 students.',
+    description: 'A single A4 project report cover for up to six students.',
     department: 'All Departments',
     university: 'IIUC',
     status: 'ACTIVE',

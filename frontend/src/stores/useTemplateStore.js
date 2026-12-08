@@ -35,7 +35,7 @@ export const useTemplateStore = create((set) => ({
       name: 'Standard IIUC Group Project Cover',
       slug: 'project',
       type: 'PROJECT',
-      description: 'Multi-member flexbox grid project report cover supporting team projects with 1 to 4 students.',
+      description: 'A single A4 project report cover for up to six students.',
       department: 'All Departments',
       isDefault: true,
     },

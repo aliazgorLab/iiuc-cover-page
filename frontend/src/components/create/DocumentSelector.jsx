@@ -9,7 +9,7 @@ export const DocumentSelector = () => {
     { id: 'assignment', label: 'Assignment Cover', icon: FileText, desc: 'Single topic & teacher box' },
     { id: 'labReport', label: 'Lab Report Cover', icon: Microscope, desc: 'Experiment no & title' },
     { id: 'labIndex', label: 'Lab Index Matrix', icon: Table, desc: 'Min 10 rows auto-padding' },
-    { id: 'project', label: 'Group Project Cover', icon: Users, desc: '1 to 4 member grid' },
+    { id: 'project', label: 'Group Project Cover', icon: Users, desc: 'Up to 6 members' },
   ];
 
   return (

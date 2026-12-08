@@ -128,7 +128,7 @@ iiuc-cover-page/
 | `src/App.jsx` | Top-level application wrapper. Declares global router (`BrowserRouter`), `ScrollToTop` trigger, application route hierarchy, global `<ToastContainer />`, and `<Analytics />` tracking. |
 | `src/layouts/MainLayout.jsx` | Shared structural layout for public site pages (`Home`, `Create`, `Guideline`, `About`). Renders `<Navbar />`, dynamic route content via `<Outlet />`, and `<Footer />`. |
 | `src/pages/Create.jsx` | **Core Engine File (~1840 lines)**. Contains tab state management, tab data forms (`AssignmentForm`, `LabReportForm`, `LabIndexForm`, `ProjectForm`), auto-suggest lookups for teachers & courses, auto-save `localStorage` synchronization, live scaled A4 preview, hidden DOM print refs, form validation, and export functions (`handleDownloadPDF`, `handleDownloadJPG`). |
-| `src/components/covers/ProjectCover.jsx` | Specialized preview & export layout component for Group Project Cover Pages. Features flexbox multi-card student layouts (up to 4 members) and centered university headers. |
+| `src/components/covers/ProjectCover.jsx` | Specialized preview & export layout component for Group Project Cover Pages. Features flexbox multi-card student layouts (up to 6 members) and centered university headers. |
 | `src/data/courses.js` | Static dataset containing 672+ lines of course objects (`{ code, title }`) covering IIUC CSE, Pharmacy, EEE, and General Education departments. |
 | `src/data/teachers.js` | Static dataset containing 350+ lines of teacher objects (`{ name, designation, department }`) covering IIUC CSE, CCE, BA, EEE, Pharmacy, Law, and GS departments. |
 | `src/pages/Home.jsx` | Landing page featuring full-screen hero image backdrop, real-time animated number counters (`Counter` component using `requestAnimationFrame`), bento grid features, and call-to-action blocks. |
@@ -212,7 +212,7 @@ iiuc-cover-page/
 
 ### 6.4 Group Project Cover Page Generator
 - **User Flow:** User selects "Project Report" tab -> inputs Project Title, Course Code/Title, Supervising Teacher, Department Name, Submission Date -> dynamically adds group members (between 1 and 4 max).
-- **Business Logic:** Uses `ProjectCover.jsx` component. Employs flexbox layout (`.students-flex`) to distribute member cards evenly across the A4 page, supporting 1, 2, 3, or 4 students cleanly.
+- **Business Logic:** Uses `ProjectCover.jsx` component. Employs flexbox layout (`.students-flex`) to distribute member cards evenly across the A4 page, supporting up to six students.
 
 ### 6.5 Intelligent Auto-Suggest System
 - **Teacher Lookup:** As the user types into the "Teacher Name" field, real-time filtering queries `teachersData`. Selecting a teacher auto-fills Designation and Department.
@@ -319,7 +319,7 @@ interface ProjectData {
 | **Assignment** | `studentName`, `studentId`, `courseCode`, `courseTitle`, `assignmentTitle`, `teacherName` | N/A |
 | **Lab Report** | `studentName`, `studentId`, `courseCode`, `courseTitle`, `experimentNo`, `experimentName`, `teacherName` | N/A |
 | **Lab Index** | `studentName`, `studentId`, `courseCode`, `courseTitle`, `section` | Table dynamically pads up to 10 minimum rows |
-| **Project Report** | `projectTitle`, `courseCode`, `courseTitle`, `teacherName`, `departmentName`, At least 1 member with Name & ID | Maximum 4 Group Members |
+| **Project Report** | `projectTitle`, `courseCode`, `courseTitle`, `teacherName`, `departmentName`, At least 1 member with Name & ID | Maximum 6 Group Members |
 
 ---
 

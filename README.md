@@ -77,7 +77,7 @@ Migrates static faculty members (350+ records) and course syllabi (670+ records)
 - **Assignment Cover Page**: Official IIUC topic name and teacher box layout.
 - **Lab Report Cover Page**: Dedicated experiment number and experiment name fields.
 - **Lab Index Table**: Dynamic table matrix with minimum 10 auto-padded rows for handwriting space.
-- **Group Project Cover Page**: Flexbox grid card balance supporting **1, 2, 3, or 4 group members**.
+- **Group Project Cover Page** supports up to six members on one A4 page.
 - **Teacher & Course Auto-Suggest**: Bi-directional search with guest faculty manual override.
 - **Export Engine**: Pixel-perfect A4 vector PDF export via `html2pdf.js` and high-res JPG export via `html2canvas`.
 - **Hybrid Local & Cloud Storage**: 100% offline generation support for guest users with `localStorage` persistence, plus cloud history backup for authenticated students.
