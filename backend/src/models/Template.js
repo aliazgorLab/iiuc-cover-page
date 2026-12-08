@@ -6,7 +6,7 @@ const templateSchema = new mongoose.Schema(
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     type: {
       type: String,
-      enum: ['ASSIGNMENT', 'LAB_REPORT', 'LAB_INDEX', 'PROJECT'],
+      enum: ['ASSIGNMENT', 'LAB_REPORT', 'LAB_INDEX', 'PROJECT', 'PROPOSAL'],
       required: true,
     },
     description: { type: String, default: '' },

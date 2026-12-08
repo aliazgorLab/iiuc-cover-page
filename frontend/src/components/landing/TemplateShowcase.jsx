@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, FileText, Microscope, Table, Users } from 'lucide-react';
+import { ArrowRight, FileText, Microscope, Table, Users, BookOpen } from 'lucide-react';
 import { useCoverStore } from '../../stores/useCoverStore';
 
 export const TemplateShowcase = () => {
@@ -35,6 +35,13 @@ export const TemplateShowcase = () => {
       icon: Users,
       tag: 'Project',
     },
+    {
+      id: 'proposal',
+      title: 'Proposal Cover',
+      description: 'Thesis, paper, or project proposal cover with editable heading, team members, and supervisor details.',
+      icon: BookOpen,
+      tag: 'Proposal',
+    },
   ];
 
   return (
@@ -55,7 +62,7 @@ export const TemplateShowcase = () => {
         </div>
 
         {/* Template Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           {templates.map((tpl) => {
             const Icon = tpl.icon;
             return (

@@ -11,7 +11,7 @@ const coverSchema = new mongoose.Schema(
     templateId: { type: String, required: true },
     coverType: {
       type: String,
-      enum: ['ASSIGNMENT', 'LAB_REPORT', 'LAB_INDEX', 'PROJECT'],
+      enum: ['ASSIGNMENT', 'LAB_REPORT', 'LAB_INDEX', 'PROJECT', 'PROPOSAL'],
       required: true,
     },
     coverData: { type: mongoose.Schema.Types.Mixed, required: true },

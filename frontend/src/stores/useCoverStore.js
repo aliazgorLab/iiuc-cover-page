@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 export const MAX_PROJECT_MEMBERS = 6;
+export const MAX_PROPOSAL_MEMBERS = 6;
 
 const initialAssignment = {
   assignmentTitle: '',
@@ -55,9 +56,21 @@ const initialProject = {
   departmentName: '',
 };
 
+const initialProposal = {
+  proposalType: 'Proposal',
+  proposalTitle: '',
+  courseCode: '',
+  courseTitle: '',
+  teacherName: '',
+  teacherDesignation: '',
+  teacherDept: '',
+  universityName: 'International Islamic University Chittagong',
+};
+
 export const useCoverStore = create((set, get) => ({
-  activeTab: 'assignment', // assignment, labReport, labIndex, project
+  activeTab: 'assignment', // assignment, labReport, labIndex, project, proposal
   assignmentVersion: 'v1', // 'v1' | 'v2' — template version switcher
+  proposalVersion: 'v1', // 'v1' | 'v2' — classic docx vs modern IIUC layout
   error: '',
   autoSaved: false,
 
@@ -88,10 +101,13 @@ export const useCoverStore = create((set, get) => ({
   labIndexData: { ...initialLabIndex },
   projectData: { ...initialProject },
   groupMembers: [{ name: '', id: '' }],
+  proposalData: { ...initialProposal },
+  proposalMembers: [{ name: '', id: '' }],
 
   // Actions
   setActiveTab: (tab) => set({ activeTab: tab, error: '' }),
   setAssignmentVersion: (ver) => set({ assignmentVersion: ver }),
+  setProposalVersion: (ver) => set({ proposalVersion: ver }),
   setError: (msg) => set({ error: msg }),
   setAutoSaved: (val) => set({ autoSaved: val }),
   setIsGuest: (val) => set({ isGuest: val }),
@@ -156,6 +172,46 @@ export const useCoverStore = create((set, get) => ({
       groupMembers: Array.isArray(groupMembers) && groupMembers.length
         ? groupMembers.slice(0, MAX_PROJECT_MEMBERS)
         : [{ name: '', id: '' }],
+    }),
+
+  updateProposal: (field, value) =>
+    set((state) => ({
+      proposalData: { ...state.proposalData, [field]: value },
+    })),
+
+  setProposalData: ({ proposalMembers, ...data }) =>
+    set({
+      proposalData: { ...initialProposal, ...data },
+      proposalMembers: Array.isArray(proposalMembers) && proposalMembers.length
+        ? proposalMembers.slice(0, MAX_PROPOSAL_MEMBERS)
+        : [{ name: '', id: '' }],
+    }),
+
+  handleProposalMemberChange: (index, field, value) =>
+    set((state) => ({
+      proposalMembers: state.proposalMembers.map((member, i) =>
+        i === index ? { ...member, [field]: value } : member
+      ),
+    })),
+
+  addProposalMember: () =>
+    set((state) => {
+      if (state.proposalMembers.length < MAX_PROPOSAL_MEMBERS) {
+        return {
+          proposalMembers: [...state.proposalMembers, { name: '', id: '' }],
+        };
+      }
+      return state;
+    }),
+
+  removeProposalMember: (index) =>
+    set((state) => {
+      if (state.proposalMembers.length > 1) {
+        return {
+          proposalMembers: state.proposalMembers.filter((_, i) => i !== index),
+        };
+      }
+      return state;
     }),
 
   updateExperiment: (index, field, value) =>
@@ -303,6 +359,13 @@ export const useCoverStore = create((set, get) => ({
         },
         ...state.groupMembers.slice(1),
       ],
+      proposalMembers: [
+        {
+          name: sName,
+          id: sId,
+        },
+        ...state.proposalMembers.slice(1),
+      ],
     }));
   },
 
@@ -339,6 +402,7 @@ export const useCoverStore = create((set, get) => ({
         semester: '',
       },
       groupMembers: [{ name: '', id: '' }],
+      proposalMembers: [{ name: '', id: '' }],
     })),
 
 
@@ -353,6 +417,8 @@ export const useCoverStore = create((set, get) => ({
         return state.labIndexData;
       case 'project':
         return { ...state.projectData, groupMembers: state.groupMembers };
+      case 'proposal':
+        return { ...state.proposalData, proposalMembers: state.proposalMembers };
       default:
         return {};
     }

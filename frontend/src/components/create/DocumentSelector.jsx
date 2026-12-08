@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Microscope, Table, Users } from 'lucide-react';
+import { FileText, Microscope, Table, Users, BookOpen } from 'lucide-react';
 import { useCoverStore } from '../../stores/useCoverStore';
 
 export const DocumentSelector = () => {
@@ -10,6 +10,7 @@ export const DocumentSelector = () => {
     { id: 'labReport', label: 'Lab Report Cover', icon: Microscope, desc: 'Experiment no & title' },
     { id: 'labIndex', label: 'Lab Index Matrix', icon: Table, desc: 'Min 10 rows auto-padding' },
     { id: 'project', label: 'Group Project Cover', icon: Users, desc: 'Up to 6 members' },
+    { id: 'proposal', label: 'Proposal Cover', icon: BookOpen, desc: 'Thesis, paper & project' },
   ];
 
   return (
@@ -23,7 +24,7 @@ export const DocumentSelector = () => {
         </span>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;

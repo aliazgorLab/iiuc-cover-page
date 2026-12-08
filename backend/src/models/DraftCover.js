@@ -14,7 +14,7 @@ const draftCoverSchema = new mongoose.Schema(
     coverType: {
       type: String,
       required: true,
-      enum: ['ASSIGNMENT', 'LAB_REPORT', 'LAB_INDEX', 'PROJECT'],
+      enum: ['ASSIGNMENT', 'LAB_REPORT', 'LAB_INDEX', 'PROJECT', 'PROPOSAL'],
     },
     coverData: { type: mongoose.Schema.Types.Mixed, required: true },
     lastEdited: { type: Date, default: Date.now },
