@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+export const MAX_PROJECT_MEMBERS = 6;
+
 const initialAssignment = {
   assignmentTitle: '',
   courseCode: '',
@@ -148,15 +150,13 @@ export const useCoverStore = create((set, get) => ({
       labIndexData: { ...initialLabIndex, ...data },
     })),
 
-  setProjectData: (data) =>
-    set((state) => ({
+  setProjectData: ({ groupMembers, ...data }) =>
+    set({
       projectData: { ...initialProject, ...data },
-    })),
-
-  updateProjectField: (field, value) =>
-    set((state) => ({
-      projectData: { ...state.projectData, [field]: value },
-    })),
+      groupMembers: Array.isArray(groupMembers) && groupMembers.length
+        ? groupMembers.slice(0, MAX_PROJECT_MEMBERS)
+        : [{ name: '', id: '' }],
+    }),
 
   updateExperiment: (index, field, value) =>
     set((state) => ({
@@ -238,7 +238,7 @@ export const useCoverStore = create((set, get) => ({
 
   addMember: () =>
     set((state) => {
-      if (state.groupMembers.length < 4) {
+      if (state.groupMembers.length < MAX_PROJECT_MEMBERS) {
         return {
           groupMembers: [...state.groupMembers, { name: '', id: '' }],
         };

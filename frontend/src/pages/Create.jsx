@@ -45,7 +45,7 @@ const Create = () => {
     updateAssignmentField,
     updateLabReportField,
     updateLabIndexField,
-    updateProjectField,
+    setProjectData,
     assignmentData,
     labReportData,
     labIndexData,
@@ -147,7 +147,7 @@ const Create = () => {
       } else if (tab === 'labIndex') {
         Object.entries(coverData).forEach(([k, v]) => updateLabIndexField(k, v));
       } else if (tab === 'project') {
-        Object.entries(coverData).forEach(([k, v]) => updateProjectField(k, v));
+        setProjectData(coverData);
       }
     }
     toast.success('Restored unfinished draft!');
@@ -219,6 +219,18 @@ const Create = () => {
   };
 
   const executeExport = async (exportType) => {
+    if (activeTab === 'project' && exportType !== 'CLOUD') {
+      const cover = componentRef.current;
+      const frame = cover.querySelector('.border-frame');
+      const footer = cover.querySelector('.campus-img');
+      if (footer.getBoundingClientRect().bottom > frame.getBoundingClientRect().bottom - frame.clientTop) {
+        const message = 'The project details exceed one A4 page. Shorten the longest entry before downloading.';
+        setError(message);
+        toast.error(message);
+        return;
+      }
+    }
+
     const filePrefix =
       activeTab === 'assignment'
         ? 'Assignment'

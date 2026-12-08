@@ -31,7 +31,7 @@ export const TemplateShowcase = () => {
     {
       id: 'project',
       title: 'Group Project Cover',
-      description: 'Multi-student flexbox grid card layout for team projects supporting 1 to 4 members.',
+      description: 'A single A4 cover for projects with up to six team members.',
       icon: Users,
       tag: 'Project',
     },
