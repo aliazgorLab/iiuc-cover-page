@@ -5,6 +5,7 @@ import ScrollToTop from './components/ScrollToTop';
 import MainLayout from './layouts/MainLayout';
 import Home from './pages/Home';
 import Create from './pages/Create';
+import SharedClassCover from './pages/SharedClassCover';
 import TemplatesPage from './pages/TemplatesPage';
 import Guideline from './pages/Guideline';
 import AboutPage from './pages/AboutPage';
@@ -62,6 +63,7 @@ function App() {
         <Route path="/" element={<MainLayout />}>
           <Route index element={<Home />} />
           <Route path="create" element={<Create />} />
+          <Route path="create/class" element={<SharedClassCover />} />
           <Route path="templates" element={<TemplatesPage />} />
           <Route path="guideline" element={<Guideline />} />
           <Route path="about" element={<AboutPage />} />

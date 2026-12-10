@@ -20,6 +20,7 @@ import ProposalCover from '../features/cover-generator/proposal/ProposalCover';
 import ProposalCoverV2 from '../features/cover-generator/proposal/ProposalCoverV2';
 import DocumentSelector from '../components/create/DocumentSelector';
 import PreviewPanel from '../components/create/PreviewPanel';
+import ClassShareButton from '../components/create/ClassShareButton';
 import StudentProfileCard from '../components/StudentProfileCard';
 import { validateCoverForm } from '../utils/validators';
 import { exportToPDF } from '../utils/pdfExporter';
@@ -29,7 +30,7 @@ import { AdminModal } from '../features/admin/components/AdminModal';
 import { API_BASE_URL as API } from '../config/apiConfig';
 
 
-const Create = () => {
+const Create = ({ sharedClass = false }) => {
   const componentRef = useRef(null);
   const [searchParams] = useSearchParams();
   useStudentAcademicInfo();
@@ -74,6 +75,7 @@ const Create = () => {
 
   // Handle URL query parameter auto-selection
   useEffect(() => {
+    if (sharedClass) return;
     const typeParam = searchParams.get('type');
     if (typeParam) {
       const slugToTab = {
@@ -87,11 +89,11 @@ const Create = () => {
         setActiveTab(slugToTab[typeParam]);
       }
     }
-  }, [searchParams, setActiveTab]);
+  }, [searchParams, setActiveTab, sharedClass]);
 
   // Check for unfinished drafts on mount
   useEffect(() => {
-    if (!token) return;
+    if (!token || sharedClass) return;
     fetch(`${API}/drafts`, { headers })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
@@ -100,7 +102,7 @@ const Create = () => {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [token, sharedClass]);
 
   // 30-Second Auto Save Draft Interval
   const currentData = getCurrentData();
@@ -130,11 +132,12 @@ const Create = () => {
   }, [token, activeTab, currentData, setAutoSaved]);
 
   useEffect(() => {
+    if (sharedClass) return;
     const interval = setInterval(() => {
       autoSaveDraftToBackend();
     }, 30000); // 30 seconds auto-save
     return () => clearInterval(interval);
-  }, [autoSaveDraftToBackend]);
+  }, [autoSaveDraftToBackend, sharedClass]);
 
   const handleRestoreDraft = () => {
     if (!draftPrompt) return;
@@ -177,7 +180,7 @@ const Create = () => {
 
   // Sync profile edits into user store (only if authenticated)
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || sharedClass) return;
 
     let name = assignmentData.studentName || labReportData.studentName || labIndexData.studentName || '';
     let id = assignmentData.studentId || labReportData.studentId || labIndexData.studentId || '';
@@ -199,6 +202,7 @@ const Create = () => {
     }
   }, [
     isAuthenticated,
+    sharedClass,
     assignmentData.studentName,
     assignmentData.studentId,
     assignmentData.studentDept,
@@ -425,8 +429,9 @@ const Create = () => {
                 )}
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                Academic Document Workspace
+                {sharedClass ? 'Your class cover' : 'Academic Document Workspace'}
               </h1>
+              {sharedClass && <p className="mt-1 text-sm text-slate-600">Enter your name and student ID to download your copy.</p>}
             </div>
 
             <StudentProfileCard
@@ -439,7 +444,7 @@ const Create = () => {
           </div>
 
           {/* Format Selector Bar */}
-          <DocumentSelector />
+          {!sharedClass && <DocumentSelector />}
         </div>
 
         {/* 2-Column Professional Workspace Grid */}
@@ -515,6 +520,9 @@ const Create = () => {
               </div>
             )}
             <PreviewPanel
+              shareControl={(activeTab === 'assignment' || activeTab === 'labReport') && (
+                <ClassShareButton type={activeTab} design={activeTab === 'assignment' ? assignmentVersion : 'v1'} data={currentData} />
+              )}
               title="Live A4 Document Preview"
               badge={
                 activeTab === 'assignment' && assignmentVersion === 'v2'
