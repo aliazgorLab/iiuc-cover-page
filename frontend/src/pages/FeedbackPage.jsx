@@ -28,7 +28,15 @@ export default function FeedbackPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(submission.current), signal: AbortSignal.timeout(45000),
       });
-      if (!response.ok || (await response.json()).saved !== true) throw new Error();
+      const result = await response.json();
+      if (response.status === 503 && result?.code === 'feedback_not_configured') {
+        setStatus('idle');
+        setError(import.meta.env.DEV
+          ? 'To enable feedback, set FEEDBACK_SCRIPT_URL in frontend/.env.local to the deployed Apps Script /exec URL and restart Vite.'
+          : 'Feedback is temporarily unavailable. Your text is still here to copy or send later.');
+        return;
+      }
+      if (!response.ok || result?.saved !== true) throw new Error();
       setStatus('sent');
       setMessage('');
       submission.current = null;

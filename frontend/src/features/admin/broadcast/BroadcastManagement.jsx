@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Mail, Send, Sparkles, AlertTriangle, CheckCircle2, XCircle, RefreshCw,
   Users, Building2, UserCheck, Eye, ShieldCheck, Clock, History, ExternalLink, Play
@@ -7,22 +7,21 @@ import { toast } from 'react-toastify';
 import { AdminModal } from '../components/AdminModal';
 import { API_BASE_URL as API } from '../../../config/apiConfig';
 
-const DEPARTMENTS = ['CSE', 'EEE', 'CCE', 'CIVIL', 'PHARMACY', 'LAW', 'ENGLISH', 'BBA'];
+import { releaseAnnouncement } from '../../../config/release';
 
 export const BroadcastManagement = () => {
   // Form State
-  const [subject, setSubject] = useState('IIUC Academic Portal Upgrade: Optional Date of Experiment Feature Released');
-  const [title, setTitle] = useState('Optional Date of Experiment for Lab Reports');
-  const [badgeText, setBadgeText] = useState('PLATFORM FEATURE RELEASE — V2.1');
-  const [announcementBody, setAnnouncementBody] = useState(
-    `Dear IIUC Student,\n\nWe are pleased to announce an official platform feature update to the IIUC Academic Cover Page Generator.\n\nYou can now include an optional "Date of Experiment" on your Lab Report covers. When enabled, the date formats professionally directly above the Date of Submission. When disabled, it is cleanly omitted from your live preview, PDF exports, and JPG downloads.\n\nSign in to your student account to explore the upgraded workspace.`
-  );
-  const [ctaUrl, setCtaUrl] = useState('https://iiuccoverpage.vercel.app');
-  const [ctaText, setCtaText] = useState('Explore New Feature');
+  const [subject, setSubject] = useState(releaseAnnouncement.subject);
+  const [title, setTitle] = useState(releaseAnnouncement.title);
+  const [badgeText, setBadgeText] = useState(releaseAnnouncement.badge);
+  const [announcementBody, setAnnouncementBody] = useState(releaseAnnouncement.body);
+  const [ctaUrl, setCtaUrl] = useState(releaseAnnouncement.ctaUrl);
+  const [ctaText, setCtaText] = useState(releaseAnnouncement.ctaText);
 
   // Target Audience State
   const [targetType, setTargetType] = useState('ALL'); // 'ALL' | 'DEPARTMENT' | 'SELECTIVE'
-  const [selectedDept, setSelectedDept] = useState('CSE');
+  const [selectedDept, setSelectedDept] = useState('');
+  const [departments, setDepartments] = useState([]);
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [recipientCount, setRecipientCount] = useState(0);
   const [isCalculatingCount, setIsCalculatingCount] = useState(false);
@@ -42,7 +41,7 @@ export const BroadcastManagement = () => {
 
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isSendingBroadcast, setIsSendingBroadcast] = useState(false);
-  const [sendingProgress, setSendingProgress] = useState(null); // { broadcastId, total, current, success, failed }
+  const submission = useRef(null);
   const [deliveryReport, setDeliveryReport] = useState(null);
 
   // Broadcast History Logs
@@ -50,60 +49,61 @@ export const BroadcastManagement = () => {
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
 
   const token = localStorage.getItem('token');
-  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const headers = useMemo(() => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }), [token]);
 
-  // Fetch student list for selective picker
-  const fetchStudentList = useCallback(async () => {
-    if (!token) return;
+  useEffect(() => {
+    if (targetType !== 'DEPARTMENT' || !token) return;
+    const controller = new AbortController();
+    fetch(`${API}/admin/announcement/departments`, { headers, signal: controller.signal })
+      .then(async res => {
+        if (!res.ok) throw new Error();
+        const { data } = await res.json();
+        if (!controller.signal.aborted) setDepartments(data);
+      })
+      .catch(() => { if (!controller.signal.aborted) toast.error('Could not load student departments.'); });
+    return () => controller.abort();
+  }, [targetType, token, headers]);
+
+  useEffect(() => {
+    if (targetType !== 'SELECTIVE' || !token) return;
+    const controller = new AbortController();
     setIsLoadingStudents(true);
-    try {
-      const res = await fetch(`${API}/admin/students?limit=100&search=${encodeURIComponent(studentSearch)}`, { headers });
-      if (res.ok) {
-        const json = await res.json();
-        setStudentList(json.data?.students || []);
-      }
-    } catch {
-      toast.error('Could not load student list for selection.');
-    } finally {
-      setIsLoadingStudents(false);
-    }
-  }, [token, studentSearch]);
+    fetch(`${API}/admin/students?role=STUDENT&accountStatus=ACTIVE&limit=100&search=${encodeURIComponent(studentSearch)}`, { headers, signal: controller.signal })
+      .then(async res => {
+        if (!res.ok) throw new Error();
+        const { data } = await res.json();
+        if (!controller.signal.aborted) setStudentList(data.users);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStudentList([]);
+          toast.error('Could not load students.');
+        }
+      })
+      .finally(() => { if (!controller.signal.aborted) setIsLoadingStudents(false); });
+    return () => controller.abort();
+  }, [targetType, studentSearch, token, headers]);
 
   useEffect(() => {
-    if (targetType === 'SELECTIVE') {
-      fetchStudentList();
-    }
-  }, [targetType, fetchStudentList]);
-
-  // Fetch Recipient Count from Backend (Source of Truth)
-  const calculateRecipientCount = useCallback(async () => {
-    if (!token) return;
-    setIsCalculatingCount(true);
-    try {
-      const res = await fetch(`${API}/admin/announcement/count`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          targetType,
-          department: selectedDept,
-          selectedUserIds,
-        }),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        setRecipientCount(json.data?.recipientCount || 0);
-      }
-    } catch {
-      console.warn('Failed to calculate recipient count');
-    } finally {
+    setRecipientCount(0);
+    if (!token || (targetType === 'DEPARTMENT' && !selectedDept) ||
+        (targetType === 'SELECTIVE' && !selectedUserIds.length)) {
       setIsCalculatingCount(false);
+      return;
     }
-  }, [token, targetType, selectedDept, selectedUserIds]);
-
-  useEffect(() => {
-    calculateRecipientCount();
-  }, [calculateRecipientCount]);
+    const controller = new AbortController();
+    setIsCalculatingCount(true);
+    fetch(`${API}/admin/announcement/count`, {
+      method: 'POST', headers, signal: controller.signal,
+      body: JSON.stringify({ targetType, department: selectedDept, selectedUserIds }),
+    }).then(async res => {
+      if (!res.ok) throw new Error();
+      const { data } = await res.json();
+      if (!controller.signal.aborted) setRecipientCount(data.recipientCount);
+    }).catch(() => { if (!controller.signal.aborted) toast.error('Could not count recipients.'); })
+      .finally(() => { if (!controller.signal.aborted) setIsCalculatingCount(false); });
+    return () => controller.abort();
+  }, [token, headers, targetType, selectedDept, selectedUserIds]);
 
   // Fetch Broadcast History Logs
   const fetchBroadcastLogs = useCallback(async () => {
@@ -120,7 +120,7 @@ export const BroadcastManagement = () => {
     } finally {
       setIsLoadingLogs(false);
     }
-  }, [token]);
+  }, [token, headers]);
 
   useEffect(() => {
     if (activeTab === 'HISTORY') {
@@ -160,7 +160,7 @@ export const BroadcastManagement = () => {
 
       const json = await res.json();
       if (res.ok && json.success) {
-        toast.success(`✓ Test email sent successfully to ${testEmail}`);
+        toast.success(json.message);
         setIsTestModalOpen(false);
       } else {
         toast.error(json.message || 'Failed to send test email.');
@@ -177,38 +177,28 @@ export const BroadcastManagement = () => {
     setIsConfirmModalOpen(false);
     setIsSendingBroadcast(true);
 
-    const safeBroadcastId = `bcast_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    setSendingProgress({
-      broadcastId: safeBroadcastId,
-      total: recipientCount,
-      current: 0,
-      success: 0,
-      failed: 0,
-    });
+    const draft = { targetType, department: selectedDept, selectedUserIds, subject, title, badgeText, announcementBody, ctaUrl, ctaText };
+    const signature = JSON.stringify(draft);
+    if (submission.current?.signature !== signature) {
+      submission.current = { signature, id: crypto.randomUUID() };
+    }
 
     try {
       const res = await fetch(`${API}/admin/announcement/send-email`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          broadcastId: safeBroadcastId,
-          targetType,
-          department: selectedDept,
-          selectedUserIds,
-          subject,
-          title,
-          badgeText,
-          announcementBody,
-          ctaUrl,
-          ctaText,
-        }),
+        body: JSON.stringify({ ...draft, broadcastId: submission.current.id }),
       });
 
       const json = await res.json();
       if (res.ok && json.success) {
         const report = json.data;
+        submission.current = null;
         setDeliveryReport(report);
-        toast.success(`✓ Broadcast complete: ${report.successful} sent successfully!`);
+        const summary = `${report.successful} accepted by the provider, ${report.failed} failed.`;
+        if (!report.successful) toast.error(summary);
+        else if (report.failed) toast.warning(summary);
+        else toast.success(summary);
         fetchBroadcastLogs();
       } else {
         toast.error(json.message || 'Broadcast failed.');
@@ -217,7 +207,6 @@ export const BroadcastManagement = () => {
       toast.error(`Broadcast execution error: ${err.message}`);
     } finally {
       setIsSendingBroadcast(false);
-      setSendingProgress(null);
     }
   };
 
@@ -248,7 +237,7 @@ export const BroadcastManagement = () => {
           </button>
           <button
             onClick={() => setIsConfirmModalOpen(true)}
-            disabled={recipientCount === 0 || isSendingBroadcast}
+            disabled={recipientCount === 0 || isCalculatingCount || isSendingBroadcast}
             className="px-5 py-2 bg-[#006A4E] hover:bg-[#00523d] disabled:opacity-50 text-white text-xs font-extrabold rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
           >
             <Sparkles className="h-4 w-4 text-yellow-300" />
@@ -364,9 +353,10 @@ export const BroadcastManagement = () => {
                   onChange={(e) => setSelectedDept(e.target.value)}
                   className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-[#006A4E]"
                 >
-                  {DEPARTMENTS.map((dept) => (
+                  <option value="">Choose a student department</option>
+                  {departments.map((dept) => (
                     <option key={dept} value={dept}>
-                      Dept. of {dept}
+                      {dept}
                     </option>
                   ))}
                 </select>
@@ -417,7 +407,7 @@ export const BroadcastManagement = () => {
                           </div>
                         </div>
                         <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded">
-                          {st.department || 'CSE'}
+                          {st.academicProfile?.department || st.academicInfo?.department || st.department || '—'}
                         </span>
                       </label>
                     ))
@@ -745,6 +735,7 @@ export const BroadcastManagement = () => {
               Cancel
             </button>
             <button
+              disabled={isCalculatingCount || !recipientCount || isSendingBroadcast}
               onClick={handleExecuteBroadcast}
               className="px-5 py-2 bg-[#006A4E] hover:bg-[#00523d] text-white text-xs font-extrabold rounded-xl shadow-md transition-all cursor-pointer active:scale-95"
             >
@@ -784,7 +775,7 @@ export const BroadcastManagement = () => {
               <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
                 <div className="flex items-center gap-2 text-emerald-800 font-extrabold text-xs uppercase">
                   <CheckCircle2 className="h-4 w-4 text-[#006A4E]" />
-                  <span>Broadcast Execution Complete</span>
+                  <span>{deliveryReport.status === 'FAILED' ? 'Broadcast failed' : deliveryReport.failed ? 'Broadcast finished with errors' : 'Broadcast complete'}</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center pt-2">
                   <div className="p-2 bg-white rounded-lg border border-emerald-100">

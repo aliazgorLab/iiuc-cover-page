@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import Department from '../models/Department.js';
 import Template from '../models/Template.js';
 import Cover from '../models/Cover.js';
 import Teacher from '../models/Teacher.js';
@@ -9,7 +10,7 @@ import AdminActivity from '../models/AdminActivity.js';
 import AdminNotification from '../models/AdminNotification.js';
 import UserSession from '../models/UserSession.js';
 import BroadcastLog from '../models/BroadcastLog.js';
-import { sendAnnouncementEmail, validateAcademicEmail, isValidUrl } from '../services/emailService.js';
+import { createTransporter, isMailbox, isSandboxMail, mailFailure, sendAnnouncementEmail } from '../services/emailService.js';
 import { sendSuccess, sendError } from '../utils/response.js';
 import { logAdminActivity } from '../utils/activityLogger.js';
 import { exportToCSV } from '../utils/csvExporter.js';
@@ -1107,29 +1108,74 @@ export const revokeAdminSession = async (req, res, next) => {
 // ADMIN EMAIL BROADCAST & ANNOUNCEMENT SYSTEM
 // ─────────────────────────────────────────────
 
+const eligibleStudents = { role: { $in: ['STUDENT', null] }, accountStatus: { $in: ['ACTIVE', null] } };
+
+function firstDepartment(field, fallback) {
+  return { $cond: [{ $ne: [{ $ifNull: [field, ''] }, ''] }, field, fallback] };
+}
+const profileDepartment = firstDepartment('$academicProfile.department', firstDepartment('$academicInfo.department', '$department'));
+
+function departmentKey(value) {
+  return value.trim().toLowerCase().replace(/^(department|dept\.?)\s+of\s+/, '')
+    .replace(/,?\s+iiuc$/, '').replace(/&/g, ' and ').replace(/\s+/g, ' ').trim();
+}
+
+async function broadcastDepartmentGroups() {
+  const [profiles, catalog] = await Promise.all([
+    User.aggregate([{ $match: eligibleStudents }, { $group: { _id: profileDepartment } }, { $sort: { _id: 1 } }]),
+    Department.find().select('name code').lean(),
+  ]);
+  const labels = new Map();
+  for (const { name, code } of catalog) {
+    labels.set(departmentKey(name), code);
+    labels.set(departmentKey(code), code);
+  }
+  const groups = new Map();
+  for (const { _id: label } of profiles) {
+    if (!label?.trim()) continue;
+    const display = labels.get(departmentKey(label)) || label.trim();
+    const key = departmentKey(display);
+    if (!groups.has(key)) groups.set(key, { display, values: [] });
+    groups.get(key).values.push(label);
+  }
+  return groups;
+}
+
+export const getBroadcastDepartments = async (req, res, next) => {
+  try {
+    const groups = await broadcastDepartmentGroups();
+    return sendSuccess(res, 'Student departments', Array.from(groups.values(), group => group.display).sort());
+  } catch (error) {
+    next(error);
+  }
+};
+
+async function getAudience({ targetType, department, selectedUserIds }, res, countOnly = false) {
+  const query = { ...eligibleStudents };
+  if (targetType === 'DEPARTMENT' && typeof department === 'string' && department.trim()) {
+    const groups = await broadcastDepartmentGroups();
+    const key = departmentKey(department);
+    const group = groups.get(key) || [...groups.values()].find(item => item.values.some(value => departmentKey(value) === key));
+    query.$expr = { $in: [profileDepartment, { $literal: group?.values || [] }] };
+  } else if (targetType === 'SELECTIVE' && Array.isArray(selectedUserIds) &&
+      selectedUserIds.every(id => typeof id === 'string' && /^[0-9a-f]{24}$/i.test(id)) &&
+      (countOnly || selectedUserIds.length)) {
+    query._id = { $in: selectedUserIds };
+  } else if (targetType !== 'ALL') {
+    sendError(res, 'Choose a valid broadcast audience, department or student list.', 400);
+    return null;
+  }
+  const users = await User.find(query).select('name email studentId department academicProfile.department academicInfo.department').lean();
+  return users.filter(user => isMailbox(user.email)).map(user => ({
+    ...user, department: user.academicProfile?.department || user.academicInfo?.department || user.department || '',
+  }));
+}
+
 export const getBroadcastRecipientsCount = async (req, res, next) => {
   try {
-    const { targetType = 'ALL', department = '', selectedUserIds = [] } = req.body;
-
-    let query = { accountStatus: { $ne: 'BLOCKED' } };
-
-    if (targetType === 'DEPARTMENT') {
-      if (!department) {
-        return sendError(res, 'Department name is required for department target.', 400);
-      }
-      query.department = new RegExp(`^${department.trim()}$`, 'i');
-    } else if (targetType === 'SELECTIVE') {
-      if (!Array.isArray(selectedUserIds) || selectedUserIds.length === 0) {
-        return sendError(res, 'At least one student must be selected for selective target.', 400);
-      }
-      query._id = { $in: selectedUserIds };
-    }
-
-    const eligibleUsers = await User.find(query)
-      .select('name email studentId department')
-      .lean();
-
-    const validRecipients = eligibleUsers.filter((u) => u.email && u.email.trim().length > 0);
+    const { targetType, department } = req.body;
+    const validRecipients = await getAudience(req.body, res, true);
+    if (!validRecipients) return;
 
     return sendSuccess(res, 'Recipient count calculated', {
       targetType,
@@ -1151,9 +1197,10 @@ export const getBroadcastRecipientsCount = async (req, res, next) => {
 export const sendTestAnnouncementEmail = async (req, res, next) => {
   try {
     const { to, testEmail, subject, title, badgeText, announcementBody, ctaUrl, ctaText } = req.body;
-    const recipient = (to || testEmail || '').trim();
+    const address = to || testEmail;
+    const recipient = typeof address === 'string' ? address.trim() : '';
 
-    if (!recipient) {
+    if (!isMailbox(recipient)) {
       return sendError(res, 'A valid test recipient email address is required.', 400, { errorCode: 'INVALID_RECIPIENT' });
     }
 
@@ -1171,42 +1218,22 @@ export const sendTestAnnouncementEmail = async (req, res, next) => {
       ctaText,
     });
 
-    return sendSuccess(res, `Test announcement email sent successfully to ${recipient}`, {
+    return sendSuccess(res, isSandboxMail() ? 'Test accepted by Mailtrap. Open your Mailtrap sandbox inbox to view it.' : `Mail provider accepted the test for ${recipient}.`, {
       messageId: info?.messageId || null,
       recipient,
     });
   } catch (error) {
-    console.error('[Test Email Broadcast Error]:', error.message);
-
-    const isAuthError =
-      error.code === 'EAUTH' ||
-      error.responseCode === 535 ||
-      error.message?.includes('535') ||
-      error.message?.includes('Invalid credentials');
-
-    if (isAuthError) {
-      return sendError(
-        res,
-        'SMTP authentication failed. Please verify the configured SMTP credentials or provider authentication method.',
-        400,
-        { errorCode: 'SMTP_AUTH_FAILED' }
-      );
-    }
-
-    return sendError(
-      res,
-      `Failed to send test email: ${error.message}`,
-      500,
-      { errorCode: 'SMTP_SEND_FAILED' }
-    );
+    const failure = mailFailure(error);
+    return sendError(res, failure.message, failure.status, { errorCode: failure.code });
   }
 };
 
 export const sendBroadcastEmail = async (req, res, next) => {
+  let transport;
   try {
     const {
       broadcastId,
-      targetType = 'ALL',
+      targetType,
       department = '',
       selectedUserIds = [],
       subject,
@@ -1241,23 +1268,21 @@ export const sendBroadcastEmail = async (req, res, next) => {
       );
     }
 
-    // Server-side source of truth query for recipients
-    let query = { accountStatus: { $ne: 'BLOCKED' } };
-    if (targetType === 'DEPARTMENT') {
-      if (!department) return sendError(res, 'Department name is required.', 400);
-      query.department = new RegExp(`^${department.trim()}$`, 'i');
-    } else if (targetType === 'SELECTIVE') {
-      if (!Array.isArray(selectedUserIds) || selectedUserIds.length === 0) {
-        return sendError(res, 'At least one student must be selected.', 400);
-      }
-      query._id = { $in: selectedUserIds };
-    }
-
-    const eligibleUsers = await User.find(query).select('email name studentId department').lean();
-    const validUsers = eligibleUsers.filter((u) => u.email && u.email.trim().length > 0);
-
+    const validUsers = await getAudience({ targetType, department, selectedUserIds }, res);
+    if (!validUsers) return;
     if (validUsers.length === 0) {
       return sendError(res, 'No eligible active recipients found for this broadcast target.', 400);
+    }
+
+    if (isSandboxMail()) {
+      return sendError(res, 'Mailtrap sandbox captures test mail. Configure live SMTP delivery before broadcasting to students.', 503);
+    }
+    try {
+      transport = createTransporter({ pool: true });
+      await transport.verify();
+    } catch (error) {
+      const failure = mailFailure(error);
+      return sendError(res, failure.message, failure.status, { errorCode: failure.code });
     }
 
     // Create initial BroadcastLog in database
@@ -1270,7 +1295,7 @@ export const sendBroadcastEmail = async (req, res, next) => {
       ctaUrl: ctaUrl ? ctaUrl.trim() : '',
       ctaText: ctaText ? ctaText.trim() : 'Explore Upgrade',
       targetType,
-      department: department ? department.trim() : '',
+      department: targetType === 'DEPARTMENT' ? department.trim() : '',
       recipientCount: validUsers.length,
       successCount: 0,
       failedCount: 0,
@@ -1300,7 +1325,7 @@ export const sendBroadcastEmail = async (req, res, next) => {
             announcementBody: announcementBody.trim(),
             ctaUrl,
             ctaText,
-          })
+          }, transport)
         )
       );
 
@@ -1318,7 +1343,7 @@ export const sendBroadcastEmail = async (req, res, next) => {
       }
     }
 
-    const finalStatus = failedCount > 0 ? 'COMPLETED_WITH_ERRORS' : 'COMPLETED';
+    const finalStatus = successCount === 0 ? 'FAILED' : failedCount ? 'COMPLETED_WITH_ERRORS' : 'COMPLETED';
 
     broadcastRecord.successCount = successCount;
     broadcastRecord.failedCount = failedCount;
@@ -1352,8 +1377,10 @@ export const sendBroadcastEmail = async (req, res, next) => {
       failed: failedCount,
     });
   } catch (error) {
-    console.error('[Broadcast Controller Error]:', error);
+    if (error.code === 11000) return sendError(res, 'This broadcast has already been submitted.', 409);
     next(error);
+  } finally {
+    transport?.close();
   }
 };
 

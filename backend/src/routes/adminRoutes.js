@@ -52,6 +52,7 @@ import {
 
   // Announcements & Email Broadcast
   getBroadcastRecipientsCount,
+  getBroadcastDepartments,
   sendTestAnnouncementEmail,
   sendBroadcastEmail,
   getBroadcastLogs,
@@ -136,6 +137,7 @@ router.get('/profile/sessions', getAdminSessions);
 router.post('/profile/sessions/:id/revoke', revokeAdminSession);
 
 // Email Broadcast & Announcements
+router.get('/announcement/departments', requirePermission('MANAGE_USERS'), getBroadcastDepartments);
 router.post('/announcement/count', requirePermission('MANAGE_USERS'), getBroadcastRecipientsCount);
 router.post('/announcement/test-email', requirePermission('MANAGE_USERS'), sendTestAnnouncementEmail);
 router.post('/announcement/send-email', requirePermission('MANAGE_USERS'), sendBroadcastEmail);

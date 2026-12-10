@@ -12,53 +12,63 @@ export const validateAcademicEmail = (email) => {
   return ALLOWED_DOMAINS.some((domain) => lower.endsWith(domain));
 };
 
-export const createTransporter = () => {
-  const host = process.env.SMTP_HOST || 'smtp.mailtrap.io';
-  const port = Number(process.env.SMTP_PORT) || 2525;
-  const isSecure = port === 465;
+export const isMailbox = value => typeof value === 'string' && /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(value);
+export const isSandboxMail = () => ['smtp.mailtrap.io', 'sandbox.smtp.mailtrap.io'].includes(process.env.SMTP_HOST?.trim().toLowerCase());
 
+function senderAddress() {
+  const address = process.env.SMTP_FROM?.trim() || (isMailbox(process.env.SMTP_USER) ? process.env.SMTP_USER : '');
+  if (isMailbox(address)) return address;
+  if (!address && isSandboxMail()) return 'preview@example.com';
+  throw Object.assign(new Error('Set SMTP_FROM to an email address authorized by your sending provider.'), { code: 'EMAIL_CONFIG' });
+}
+
+export const createTransporter = ({ pool = false } = {}) => {
+  const host = process.env.SMTP_HOST?.trim();
+  const port = Number(process.env.SMTP_PORT || 587);
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS;
+  if (host?.toLowerCase() === 'smtp.gmail.com' && !pass?.trim()) {
+    throw Object.assign(new Error('Add the sender’s Google app password to SMTP_PASS in the backend environment, then restart the backend.'), { code: 'EMAIL_CONFIG' });
+  }
+  if (!host || !user || !pass || !Number.isInteger(port) || port < 1 || port > 65535) {
+    throw Object.assign(new Error('Configure SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS on the backend.'), { code: 'EMAIL_CONFIG' });
+  }
+
+  senderAddress();
   return nodemailer.createTransport({
+    pool,
+    maxConnections: 3,
     host,
     port,
-    secure: isSecure,
-    auth: {
-      user: process.env.SMTP_USER || '',
-      pass: process.env.SMTP_PASS || '',
-    },
-    tls: {
-      rejectUnauthorized: false,
-    },
+    secure: port === 465,
+    requireTLS: port !== 465,
+    auth: { user, pass: host.toLowerCase() === 'smtp.gmail.com' ? pass.replace(/\s/g, '') : pass },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 30000,
   });
 };
 
+export function mailFailure(error) {
+  if (error.code === 'EMAIL_CONFIG') return { code: 'EMAIL_CONFIG', message: error.message, status: 503 };
+  if (error.code === 'EAUTH' || error.responseCode === 535) return {
+    code: 'SMTP_AUTH_FAILED', status: 503,
+    message: 'The email provider rejected the SMTP login. Update the username and password for that provider on the backend, then restart it.',
+  };
+  if (error.code === 'EENVELOPE') return { code: 'SMTP_ENVELOPE', status: 502, message: 'The provider refused the sender or recipient. Check the test address and the authorized SMTP_FROM address.' };
+  return { code: 'SMTP_UNAVAILABLE', status: 502, message: 'The mail provider could not accept the message. Check the backend SMTP host, port and TLS connection.' };
+}
+
 export const verifySmtpConnection = async () => {
-  const host = process.env.SMTP_HOST || 'smtp.mailtrap.io';
-  const port = Number(process.env.SMTP_PORT) || 2525;
-  const user = process.env.SMTP_USER || '';
-  const maskedUser = user
-    ? `${user.slice(0, 2)}***${user.includes('@') ? '@' + user.split('@')[1] : ''}`
-    : 'unconfigured';
-
-  console.log(`[SMTP Diagnostic] Target: ${host}:${port} | User: ${maskedUser}`);
-
   try {
     const transporter = createTransporter();
     await transporter.verify();
     console.log(`✓ [SMTP Diagnostic] Connection & authentication verified successfully.`);
     return { success: true, message: 'SMTP connection verified successfully.' };
   } catch (error) {
-    const isAuthError =
-      error.code === 'EAUTH' ||
-      error.responseCode === 535 ||
-      error.message?.includes('535') ||
-      error.message?.includes('Invalid credentials');
-
-    const message = isAuthError
-      ? 'SMTP authentication failed. Please verify SMTP_USER and SMTP_PASS in environment configuration.'
-      : `SMTP connection error: ${error.message}`;
-
-    console.warn(`⚠️ [SMTP Diagnostic] ${message}`);
-    return { success: false, isAuthError, message };
+    const failure = mailFailure(error);
+    console.warn('[SMTP Diagnostic]', failure.message);
+    return { success: false, ...failure };
   }
 };
 
@@ -67,7 +77,7 @@ export const sendVerificationEmail = async (email, token) => {
   const transporter = createTransporter();
 
   const mailOptions = {
-    from: '"IIUC Cover Page Portal" <no-reply@iiuc.ac.bd>',
+    from: { name: 'IIUC Cover Page Portal', address: senderAddress() },
     to: email,
     subject: 'Activate Your IIUC Student Account',
     html: `
@@ -113,7 +123,7 @@ export const sendAnnouncementEmail = async ({
   announcementBody,
   ctaUrl = '',
   ctaText = 'Explore Upgrade',
-}) => {
+}, transporter = createTransporter()) => {
   if (!to) throw new Error('Recipient email address is required.');
 
   // Sanitize & enforce maximum length security limits
@@ -124,12 +134,11 @@ export const sendAnnouncementEmail = async ({
   const safeBodyHtml = safeBodyText.replace(/\n/g, '<br />');
   const safeCtaText = escapeHtml(ctaText || 'Explore Upgrade').slice(0, 50);
 
-  const safeCtaUrl = isValidUrl(ctaUrl)
+  const destination = isValidUrl(ctaUrl)
     ? ctaUrl.trim()
     : `${process.env.FRONTEND_URL || 'https://iiuccoverpage.vercel.app'}`;
 
-  const transporter = createTransporter();
-
+  const safeCtaUrl = escapeHtml(destination);
   const htmlContent = `
     <!DOCTYPE html>
     <html>
@@ -183,12 +192,12 @@ export const sendAnnouncementEmail = async ({
     </html>
   `;
 
-  const plainTextContent = `[${safeBadge}]\n\n${safeTitle}\n\n${safeBodyText}\n\nLink: ${safeCtaUrl}\n\n-- International Islamic University Chittagong`;
+  const plainTextContent = `[${badgeText}]\n\n${title}\n\n${announcementBody}\n\nLink: ${destination}\n\n-- International Islamic University Chittagong`;
 
   const mailOptions = {
-    from: '"IIUC Academic Portal" <no-reply@iiuc.ac.bd>',
+    from: { name: 'IIUC Academic Portal', address: senderAddress() },
     to,
-    subject: safeSubject,
+    subject: (subject || 'IIUC Academic Portal Update').slice(0, 150),
     text: plainTextContent,
     html: htmlContent,
   };

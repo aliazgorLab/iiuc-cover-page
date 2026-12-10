@@ -36,9 +36,12 @@ export async function handleFeedback(req, res, endpoint) {
       typeof name !== 'string' || !name.trim() || name.length > 120 ||
       typeof message !== 'string' || !message.trim() || message.length > 4000) return reply(400, { saved: false });
 
-  if (!endpoint || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint)) return reply(503, { saved: false });
+  const scriptUrl = endpoint?.trim();
+  if (!scriptUrl || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(scriptUrl)) {
+    return reply(503, { saved: false, code: 'feedback_not_configured' });
+  }
   try {
-    const result = await fetch(endpoint, {
+    const result = await fetch(scriptUrl, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, name: name.trim(), message: message.trim() }), signal: AbortSignal.timeout(35000),
     });
