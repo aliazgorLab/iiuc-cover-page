@@ -1,135 +1,65 @@
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+import process from 'node:process';
+import { getApiBaseUrl } from '../src/config/apiConfig.js';
+import { readClassSnapshot } from '../src/utils/classShare.js';
+
+function escapeHtml(value) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
-function formatDate(dateStr) {
-  if (!dateStr) return '';
-  const parts = String(dateStr).split('-');
-  if (parts.length === 3 && parts[0].length === 4) {
-    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      });
-    }
-  }
-  return dateStr;
-}
+function renderPreview(html, { type, fields }, url) {
+  const title = escapeHtml(type === 'assignment'
+    ? `Assignment — ${fields.assignmentTitle}`
+    : `Lab report ${fields.experimentNo} — ${fields.experimentName}`);
+  const date = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+  }).format(new Date(fields.submissionDate));
+  const description = escapeHtml(`Submission date: ${date} · ${fields.courseTitle} (${fields.courseCode})`);
+  const image = escapeHtml(new URL('/logo.png', url).href);
 
-function getApiBase() {
-  const raw = (
-    process.env.VITE_API_URL ||
-    process.env.API_URL ||
-    'https://iiuc-cover-page.onrender.com/api/v1'
-  )
-    .trim()
-    .replace(/\/+$/, '');
-  return raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
-}
-
-function buildPreviewMeta(snapshot) {
-  if (!snapshot || !snapshot.fields) return null;
-  const { type, fields } = snapshot;
-  const dateText = formatDate(fields.submissionDate);
-
-  if (type === 'assignment') {
-    const title = `Assignment: ${fields.assignmentTitle} (${fields.courseCode})`;
-    const description = [
-      dateText ? `Date: ${dateText}` : '',
-      fields.courseTitle,
-      fields.teacherName,
-    ]
-      .filter(Boolean)
-      .join(' • ');
-    return { title, description };
-  }
-
-  if (type === 'labReport') {
-    const labLabel = fields.experimentNo ? `Lab ${fields.experimentNo}` : 'Lab Report';
-    const title = `${labLabel}: ${fields.experimentName} (${fields.courseCode})`;
-    const description = [
-      dateText ? `Date: ${dateText}` : '',
-      fields.courseTitle,
-      fields.teacherName,
-    ]
-      .filter(Boolean)
-      .join(' • ');
-    return { title, description };
-  }
-
-  return null;
+  return html
+    .replace(/<title>[^<]*<\/title>/i, () => `<title>${title}</title>`)
+    .replace(/<meta (?:name="(?:title|description)"|property="og:(?:title|description|image)") [^>]*>/gi, '')
+    .replace('</head>', () => `<meta name="title" content="${title}">
+    <meta name="description" content="${description}">
+    <meta property="og:title" content="${title}">
+    <meta property="og:description" content="${description}">
+    <meta property="og:url" content="${escapeHtml(url.href)}">
+    <meta property="og:image" content="${image}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="${title}">
+    <meta name="twitter:description" content="${description}">
+    <meta name="twitter:image" content="${image}">
+  </head>`);
 }
 
 export default async function handler(req, res) {
   const slug = String(req.query?.slug || '').trim().toLowerCase();
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'iiuccoverpage.vercel.app';
-  const origin = `${proto}://${host}`;
+  res.setHeader('Cache-Control', 'no-store');
+  if (!/^[a-z0-9-]+$/.test(slug)) return res.status(404).send('Class link not found.');
 
-  let html = '';
+  const origin = `https://${req.headers.host}`;
+  const url = new URL(`/create/class/${slug}`, origin);
+  const api = getApiBaseUrl(process.env.VITE_API_URL || process.env.API_URL);
+  const siteHost = process.env.VERCEL_ENV === 'production'
+    ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+    : process.env.VERCEL_URL;
+  const shellUrl = new URL('/index.html', `https://${siteHost || 'iiuccoverpage.vercel.app'}`);
   try {
-    const htmlRes = await fetch(`${origin}/index.html`);
-    if (htmlRes.ok) {
-      html = await htmlRes.text();
-    }
+    const [shell, response] = await Promise.all([
+      fetch(shellUrl, { signal: AbortSignal.timeout(10000) }),
+      fetch(`${api}/class-shares/${slug}`, { signal: AbortSignal.timeout(55000) }).catch(() => null),
+    ]);
+    if (!shell.ok) throw new Error('Could not load the cover editor.');
+    const html = await shell.text();
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    if (response?.status === 404) return res.status(404).send(html);
+    if (!response?.ok) return res.status(503).send(html);
+    const snapshot = readClassSnapshot((await response.json())?.data);
+    if (!snapshot) return res.status(503).send(html);
+    res.setHeader('Cache-Control', 'public, s-maxage=86400');
+    return res.status(200).send(renderPreview(html, snapshot, url));
   } catch {
-    html = '';
+    return res.status(503).send('The shared cover is temporarily unavailable. Please reload to try again.');
   }
-
-  if (!html) {
-    return res.redirect(302, '/create/class');
-  }
-
-  if (slug && /^[a-z0-9-]+$/.test(slug)) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    try {
-      const apiRes = await fetch(
-        `${getApiBase()}/class-shares/${encodeURIComponent(slug)}`,
-        { signal: controller.signal }
-      );
-      if (apiRes.ok) {
-        const json = await apiRes.json();
-        const meta = buildPreviewMeta(json?.data);
-        if (meta) {
-          const safeTitle = escapeHtml(meta.title);
-          const safeDesc = escapeHtml(meta.description);
-
-          html = html
-            .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
-            .replace(
-              /<meta\s+name="title"\s+content="[^"]*"\s*\/?>/i,
-              `<meta name="title" content="${safeTitle}" />`
-            )
-            .replace(
-              /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
-              `<meta name="description" content="${safeDesc}" />`
-            )
-            .replace(
-              /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
-              `<meta property="og:title" content="${safeTitle}" />`
-            )
-            .replace(
-              /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
-              `<meta property="og:description" content="${safeDesc}" />`
-            );
-        }
-      }
-    } catch {
-      // Serve default index.html if backend is slow or unavailable
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
-  return res.status(200).send(html);
 }

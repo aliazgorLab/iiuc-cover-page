@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createClassLink, createShortClassLink, readClassLink, readClassSnapshot } from '../src/utils/classShare.js';
+import { readFile } from 'node:fs/promises';
+import { createShortClassLink, readClassLink } from '../src/utils/classShare.js';
+import preview from '../api/class-preview.js';
 
 globalThis.window = { location: { origin: 'https://covers.example' } };
 const common = {
@@ -16,10 +18,7 @@ const encode = value => '#' + Buffer.from(JSON.stringify(value)).toString('base6
 test('assignment links retain only class fields and the selected design', () => {
   const fields = { ...common, assignmentTitle: 'টপিক #1 & 2' };
   for (const design of ['v1', 'v2']) {
-    const url = new URL(createClassLink('assignment', design, { ...privateFields, ...fields }));
-    assert.equal(url.pathname, '/create/class');
     const expected = { version: 1, type: 'assignment', design, fields };
-    assert.deepEqual(JSON.parse(Buffer.from(url.hash.slice(1), 'base64url')), expected);
     assert.deepEqual(readClassLink(encode({ ...expected, fields: { ...fields, ...privateFields } })), expected);
   }
 });
@@ -27,12 +26,13 @@ test('assignment links retain only class fields and the selected design', () => 
 test('lab links include only the selected experiment date and give each reader a fresh copy', () => {
   const fields = { ...common, experimentNo: '01', experimentName: 'Logic Gates', experimentDate: '2026-12-10' };
   for (const includeExperimentDate of [false, true]) {
-    const url = new URL(createClassLink('labReport', 'v1', { ...fields, includeExperimentDate, ...privateFields }));
-    const copy = readClassLink(url.hash);
+    const hash = encode({ version: 1, type: 'labReport', design: 'v1',
+      fields: { ...fields, includeExperimentDate, ...privateFields } });
+    const copy = readClassLink(hash);
     assert.equal(copy.fields.experimentDate, includeExperimentDate ? fields.experimentDate : undefined);
     assert.equal(copy.fields.studentId, undefined);
     copy.fields.courseTitle = 'Edited';
-    assert.equal(readClassLink(url.hash).fields.courseTitle, common.courseTitle);
+    assert.equal(readClassLink(hash).fields.courseTitle, common.courseTitle);
   }
 });
 
@@ -46,30 +46,51 @@ test('missing, corrupt, unsupported and incomplete snapshots are rejected', () =
   }
 });
 
-test('createShortClassLink uses /create/class/<slug> when backend succeeds and falls back on failure', async () => {
+test('short links send only class details and use the saved slug', async (t) => {
   const fields = { ...common, assignmentTitle: 'Queue Displacement Defense' };
-  const originalFetch = globalThis.fetch;
-
-  globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => ({ success: true, data: { slug: 'queue-displacement-defense-a1b2' } }),
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.example/api/v1/class-shares');
+    assert.equal(options.method, 'POST');
+    assert.deepEqual(JSON.parse(options.body).fields, fields);
+    return Response.json({ data: { slug: 'queue-displacement-defense-a1b2' } });
   });
-
-  const shortUrl = await createShortClassLink('assignment', 'v1', fields, 'https://api.example/api/v1');
+  const shortUrl = await createShortClassLink('assignment', 'v1', { ...fields, ...privateFields }, 'https://api.example/api/v1');
   assert.equal(shortUrl, 'https://covers.example/create/class/queue-displacement-defense-a1b2');
+});
 
-  globalThis.fetch = async () => {
-    throw new Error('network down');
-  };
+test('a failed save or invalid response never returns a fragment link', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch');
+  for (const reply of [
+    () => Promise.reject(new Error('offline')),
+    () => new Response(null, { status: 503 }),
+    () => Response.json({ data: { slug: '../wrong' } }),
+    () => new Response('<html>'),
+  ]) {
+    fetch.mock.mockImplementation(reply);
+    await assert.rejects(createShortClassLink('assignment', 'v1',
+      { ...common, assignmentTitle: 'Topic' }, 'https://api.example/api/v1'), /try again/);
+  }
+});
 
-  const fallbackUrl = await createShortClassLink('assignment', 'v1', fields, 'https://api.example/api/v1');
-  assert.ok(fallbackUrl.startsWith('https://covers.example/create/class#'));
-  assert.deepEqual(readClassSnapshot(readClassLink(new URL(fallbackUrl).hash)), {
-    version: 1,
-    type: 'assignment',
-    design: 'v1',
-    fields,
-  });
-
-  globalThis.fetch = originalFetch;
+test('shared HTML has a single, escaped preview with the subject and submission date', async (t) => {
+  const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  for (const [type, topic, title] of [
+    ['assignment', { assignmentTitle: 'Costs $& <limits>' }, 'Assignment — Costs $&amp; &lt;limits&gt;'],
+    ['labReport', { experimentNo: '1', experimentName: 'test', includeExperimentDate: true,
+      experimentDate: '2026-12-01' }, 'Lab report 1 — test'],
+  ]) {
+    const snapshot = { version: 1, type, design: 'v1', fields: { ...common, ...topic } };
+    const fetch = t.mock.method(globalThis, 'fetch', async url => String(url).endsWith('/index.html')
+      ? new Response(shell) : Response.json({ data: snapshot }));
+    const res = { setHeader() {}, status(code) { assert.equal(code, 200); return this; },
+      send(body) { return body; } };
+    const html = await preview({ headers: { host: 'covers.example' }, query: { slug: 'topic-1234' } }, res);
+    for (const tag of ['og', 'twitter']) {
+      assert.equal(html.split(`"${tag}:title"`).length, 2);
+      assert.ok(html.includes(`"${tag}:title" content="${title}"`));
+      assert.ok(html.includes(`"${tag}:description" content="Submission date: 20 Dec 2026 · ${common.courseTitle} (CSE-2401)"`));
+    }
+    assert.ok(html.includes('<div id="root"></div>'));
+    fetch.mock.restore();
+  }
 });

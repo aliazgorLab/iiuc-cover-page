@@ -47,47 +47,31 @@ export function readClassSnapshot(value) {
   }
 }
 
-export function createClassLink(type, design, data) {
-  const bytes = new TextEncoder().encode(JSON.stringify(snapshot(type, design, data)));
-  if (bytes.length > maxFragmentLength * 3 / 4) throw new Error('Shorten the class details before sharing.');
-  const encoded = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-  return new URL('/create/class#' + encoded, window.location.origin).href;
-}
-
 export async function createShortClassLink(type, design, data, apiBaseUrl) {
   const payload = snapshot(type, design, data);
-  const fallbackUrl = createClassLink(type, design, data);
-
-  if (!apiBaseUrl || typeof fetch !== 'function') {
-    return fallbackUrl;
+  const body = JSON.stringify(payload);
+  if (new TextEncoder().encode(body).length > maxFragmentLength * 3 / 4) {
+    throw new Error('Shorten the class details before sharing.');
   }
-
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), 15000) : null;
-
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 60000);
   try {
     const res = await fetch(`${apiBaseUrl}/class-shares`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: payload.type,
-        design: payload.design,
-        fields: payload.fields,
-      }),
-      signal: controller?.signal,
+      body,
+      signal: controller.signal,
     });
-    if (!res.ok) return fallbackUrl;
-    const json = await res.json();
-    const slug = json?.data?.slug;
-    if (typeof slug === 'string' && /^[a-z0-9-]+$/i.test(slug)) {
+    const slug = res.ok && (await res.json())?.data?.slug;
+    if (typeof slug === 'string' && /^[a-z0-9-]+$/.test(slug)) {
       return new URL(`/create/class/${slug}`, window.location.origin).href;
     }
-    return fallbackUrl;
   } catch {
-    return fallbackUrl;
+    // Network failures and timeouts use the same retry message as API failures.
   } finally {
-    if (timeoutId) clearTimeout(timeoutId);
+    clearTimeout(timeoutId);
   }
+  throw new Error('Could not create a short class link. Please try again.');
 }
 
 export function readClassLink(hash) {

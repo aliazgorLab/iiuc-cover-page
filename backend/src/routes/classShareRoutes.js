@@ -81,7 +81,7 @@ function buildTitleSlug(type, fields) {
   const rawTitle =
     type === 'assignment'
       ? fields.assignmentTitle
-      : `${fields.courseCode}-${fields.experimentName}`;
+      : fields.experimentName;
   const clean = String(rawTitle || '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -121,7 +121,7 @@ router.post('/', async (req, res) => {
       success: true,
       data: {
         slug: created.slug,
-        urlPath: `/c/${created.slug}`,
+        urlPath: `/create/class/${created.slug}`,
       },
     });
   } catch (err) {
