@@ -1,4 +1,5 @@
-import { create } from 'zustand';
+import { createContext, useContext } from 'react';
+import { createStore, useStore } from 'zustand';
 
 export const MAX_PROJECT_MEMBERS = 6;
 export const MAX_PROPOSAL_MEMBERS = 6;
@@ -67,7 +68,7 @@ const initialProposal = {
   universityName: 'International Islamic University Chittagong',
 };
 
-export const useCoverStore = create((set, get) => ({
+export const createCoverStore = () => createStore((set, get) => ({
   activeTab: 'assignment', // assignment, labReport, labIndex, project, proposal
   assignmentVersion: 'v1', // 'v1' | 'v2' — template version switcher
   proposalVersion: 'v1', // 'v1' | 'v2' — classic docx vs modern IIUC layout
@@ -424,3 +425,10 @@ export const useCoverStore = create((set, get) => ({
     }
   },
 }));
+
+const workspaceStore = createCoverStore();
+export const CoverStoreContext = createContext(workspaceStore);
+export function useCoverStore(selector) {
+  return useStore(useContext(CoverStoreContext), selector);
+}
+useCoverStore.getState = workspaceStore.getState;

@@ -12,6 +12,7 @@ export const PreviewPanel = ({
   onPDFDownload,
   onJPGDownload,
   onSaveCloud,
+  shareControl,
   attachedPdf = null,
   onAttachPdf,
   onRemovePdf,
@@ -86,6 +87,7 @@ export const PreviewPanel = ({
       />
 
       {/* Export Action Controls */}
+      {shareControl}
       <ExportButton
         onDownloadPDF={onPDFDownload}
         onDownloadJPG={onJPGDownload}

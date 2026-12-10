@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useMatch } from 'react-router-dom';
 import { Sparkles, X, CheckCircle2, ShieldCheck, FileText, Zap, UserCheck, ArrowRight, Calendar } from 'lucide-react';
 
 export const VersionUpdateModal = () => {
+  const sharedCover = Boolean(useMatch('/create/class'));
   const [isOpen, setIsOpen] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
@@ -14,7 +16,7 @@ export const VersionUpdateModal = () => {
 
     // Check if the user has already dismissed this version release modal
     const hasSeenRelease = localStorage.getItem(VERSION_KEY);
-    if (!hasSeenRelease) {
+    if (!hasSeenRelease && !sharedCover) {
       // Auto-open on initial visit after 600ms for smooth entrance
       const timer = setTimeout(() => {
         setIsOpen(true);
@@ -26,7 +28,7 @@ export const VersionUpdateModal = () => {
     }
 
     return () => window.removeEventListener('open-release-notes', handleManualOpen);
-  }, []);
+  }, [sharedCover]);
 
   const handleClose = () => {
     if (dontShowAgain) {
