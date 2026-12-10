@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { createShortClassLink, readClassLink } from '../src/utils/classShare.js';
+import { createShortClassLink, loadClassShare, readClassLink } from '../src/utils/classShare.js';
 import preview from '../api/class-preview.js';
 
 globalThis.window = { location: { origin: 'https://covers.example' } };
@@ -92,5 +92,56 @@ test('shared HTML has a single, escaped preview with the subject and submission 
     }
     assert.ok(html.includes('<div id="root"></div>'));
     fetch.mock.restore();
+  }
+});
+
+test('Firebase links save, open, and preview a public snapshot without contacting the legacy API', async (t) => {
+  const project = 'demo-class-shares';
+  const emulator = process.env.FIRESTORE_EMULATOR_HOST;
+  const realFetch = globalThis.fetch;
+  const docs = new Map();
+  const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const url = new URL(input);
+    if (url.pathname === '/index.html') return new Response(shell);
+    assert.equal(url.origin, 'https://firestore.googleapis.com');
+    assert.ok(url.pathname.startsWith(`/v1/projects/${project}/databases/(default)/documents/classShares`));
+    if (emulator) return realFetch(`http://${emulator}${url.pathname}${url.search}`, options);
+    if (options?.method === 'POST') {
+      docs.set(url.searchParams.get('documentId'), JSON.parse(options.body));
+      return Response.json({});
+    }
+    const doc = docs.get(url.pathname.split('/').pop());
+    return doc ? Response.json(doc) : new Response(null, { status: 404 });
+  });
+  const oldProject = process.env.VITE_FIREBASE_PROJECT_ID;
+  process.env.VITE_FIREBASE_PROJECT_ID = project;
+  t.after(() => {
+    if (oldProject === undefined) delete process.env.VITE_FIREBASE_PROJECT_ID;
+    else process.env.VITE_FIREBASE_PROJECT_ID = oldProject;
+  });
+  for (const [type, topic] of [
+    ['assignment', { assignmentTitle: 'Barcelona' }],
+    ['labReport', { experimentName: 'Barcelona', experimentNo: '1', includeExperimentDate: false }],
+  ]) {
+    const fields = { ...common, ...topic };
+    const link = await createShortClassLink(type, 'v1', { ...fields, ...privateFields }, undefined, project);
+    const slug = new URL(link).pathname.split('/').pop();
+    assert.match(slug, /^barcelona-[a-f0-9]{16}$/);
+    assert.deepEqual(await loadClassShare(slug, undefined, project), { version: 1, type, design: 'v1', fields });
+    const res = { setHeader() {}, status(code) { assert.equal(code, 200); return this; }, send(html) { return html; } };
+    const html = await preview({ headers: { host: 'covers.example' }, query: { slug } }, res);
+    assert.ok(html.includes(type === 'assignment' ? 'Assignment — Barcelona' : 'Lab report 1 — Barcelona'));
+    if (emulator) {
+      const collection = `http://${emulator}/v1/projects/${project}/databases/(default)/documents/classShares`;
+      assert.equal((await realFetch(collection)).status, 403);
+      const document = await (await realFetch(`${collection}/${slug}`)).json();
+      assert.equal((await realFetch(`${collection}/${slug}`, { method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: document.fields }) })).status, 403);
+      document.fields.fields.mapValue.fields.studentId = { stringValue: 'private' };
+      const otherSlug = 'test-' + crypto.randomUUID().replaceAll('-', '').slice(-16);
+      assert.equal((await realFetch(`${collection}?documentId=${otherSlug}`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: document.fields }) })).status, 403);
+    }
   }
 });

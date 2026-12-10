@@ -1,6 +1,6 @@
 import process from 'node:process';
 import { getApiBaseUrl } from '../src/config/apiConfig.js';
-import { readClassSnapshot } from '../src/utils/classShare.js';
+import { loadClassShare } from '../src/utils/classShare.js';
 
 function escapeHtml(value) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -46,17 +46,14 @@ export default async function handler(req, res) {
     : process.env.VERCEL_URL;
   const shellUrl = new URL('/index.html', `https://${siteHost || 'iiuccoverpage.vercel.app'}`);
   try {
-    const [shell, response] = await Promise.all([
+    const [shell, snapshot] = await Promise.all([
       fetch(shellUrl, { signal: AbortSignal.timeout(10000) }),
-      fetch(`${api}/class-shares/${slug}`, { signal: AbortSignal.timeout(55000) }).catch(() => null),
+      loadClassShare(slug, api, process.env.VITE_FIREBASE_PROJECT_ID),
     ]);
     if (!shell.ok) throw new Error('Could not load the cover editor.');
     const html = await shell.text();
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    if (response?.status === 404) return res.status(404).send(html);
-    if (!response?.ok) return res.status(503).send(html);
-    const snapshot = readClassSnapshot((await response.json())?.data);
-    if (!snapshot) return res.status(503).send(html);
+    if (!snapshot) return res.status(404).send(html);
     res.setHeader('Cache-Control', 'public, s-maxage=86400');
     return res.status(200).send(renderPreview(html, snapshot, url));
   } catch {

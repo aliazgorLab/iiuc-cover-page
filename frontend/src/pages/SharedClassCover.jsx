@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { CoverStoreContext, createCoverStore } from '../stores/useCoverStore';
 import { useAuthStore } from '../stores/useAuthStore';
-import { readClassLink, readClassSnapshot } from '../utils/classShare';
+import { readClassLink, loadClassShare } from '../utils/classShare';
 import { API_BASE_URL } from '../config/apiConfig';
 import Create from './Create';
 
@@ -24,23 +24,23 @@ function buildIsolatedStore(cover) {
 function ClassWorkspace({ slug, hash }) {
   const [store, setStore] = useState(() => (slug ? null : buildIsolatedStore(readClassLink(hash))));
   const [loading, setLoading] = useState(Boolean(slug));
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
     let active = true;
     setLoading(true);
 
-    fetch(`${API_BASE_URL}/class-shares/${encodeURIComponent(slug)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
+    loadClassShare(slug, API_BASE_URL)
+      .then((cover) => {
         if (!active) return;
-        const cover = readClassSnapshot(json?.data);
         setStore(buildIsolatedStore(cover));
         setLoading(false);
       })
       .catch(() => {
         if (!active) return;
         setStore(null);
+        setLoadFailed(true);
         setLoading(false);
       });
 
@@ -60,8 +60,10 @@ function ClassWorkspace({ slug, hash }) {
   if (!store) {
     return (
       <main className="max-w-xl mx-auto px-4 pt-28 pb-16">
-        <h1 className="text-xl font-bold">Invalid or incomplete class link</h1>
-        <p className="my-3">Ask your class representative for the full link, or start a new cover.</p>
+        <h1 className="text-xl font-bold">{loadFailed ? 'Could not load this shared cover' : 'Invalid or incomplete class link'}</h1>
+        {loadFailed
+          ? <p className="my-3"><button className="text-emerald-800 underline" onClick={() => window.location.reload()}>Try again</button></p>
+          : <p className="my-3">Ask your class representative for the full link, or start a new cover.</p>}
         <Link to="/create" className="text-emerald-800 underline">Create a cover</Link>
       </main>
     );

@@ -1,3 +1,5 @@
+import { isFirestoreShare, loadFirestoreShare, saveFirestoreShare, shareCollectionUrl } from '../services/firestoreClassShares.js';
+
 const commonFields = ['courseCode', 'courseTitle', 'teacherName', 'teacherDesignation', 'teacherDept', 'submissionDate'];
 const topicFields = {
   assignment: ['assignmentTitle'],
@@ -47,11 +49,15 @@ export function readClassSnapshot(value) {
   }
 }
 
-export async function createShortClassLink(type, design, data, apiBaseUrl) {
+export async function createShortClassLink(type, design, data, apiBaseUrl, projectId = import.meta.env?.VITE_FIREBASE_PROJECT_ID) {
   const payload = snapshot(type, design, data);
   const body = JSON.stringify(payload);
   if (new TextEncoder().encode(body).length > maxFragmentLength * 3 / 4) {
     throw new Error('Shorten the class details before sharing.');
+  }
+  if (projectId || import.meta.env?.PROD) {
+    const slug = await saveFirestoreShare(shareCollectionUrl(projectId), payload);
+    return new URL(`/create/class/${slug}`, window.location.origin).href;
   }
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 60000);
@@ -72,6 +78,16 @@ export async function createShortClassLink(type, design, data, apiBaseUrl) {
     clearTimeout(timeoutId);
   }
   throw new Error('Could not create a short class link. Please try again.');
+}
+
+export async function loadClassShare(slug, apiBaseUrl, projectId = import.meta.env?.VITE_FIREBASE_PROJECT_ID) {
+  if (isFirestoreShare(slug)) {
+    return readClassSnapshot(await loadFirestoreShare(shareCollectionUrl(projectId), slug));
+  }
+  const response = await fetch(`${apiBaseUrl}/class-shares/${encodeURIComponent(slug)}`, { signal: AbortSignal.timeout(55000) });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('Could not load the shared cover.');
+  return readClassSnapshot((await response.json())?.data);
 }
 
 export function readClassLink(hash) {

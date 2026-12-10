@@ -88,6 +88,19 @@ Under the **Environment** tab, add the following key-value pairs:
 
 ## 5. Vercel Frontend Configuration
 
+Class sharing uses the default Cloud Firestore database. Set `VITE_FIREBASE_PROJECT_ID`
+in the Vercel Production environment for both the browser build and the link preview function.
+Set preview and staging environments to their own Firebase projects before testing shares there.
+Vite development servers without a Firebase project ID can use the local Express API.
+
+Production sharing rules are in `firestore.production.rules`. Compare them with the
+currently published rules before deploying. The repository's default Firebase configuration
+targets staging. To deploy the production rules from an authenticated CLI, run:
+
+```powershell
+.\backend\node_modules\.bin\firebase.cmd deploy --only firestore:rules --config firebase.production.json --project iiuccoverpage-8edd3
+```
+
 In your Vercel Dashboard for `iiuc-cover-page` (Frontend):
 
 1. Go to **Settings** -> **Environment Variables**.

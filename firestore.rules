@@ -18,6 +18,31 @@ service cloud.firestore {
     // Helper Security Functions
     // ─────────────────────────────────────────────────────────────────────────
 
+    match /classShares/{slug} {
+      function text(s, max) {
+        return s is string && s.size() > 0 && s.size() <= max;
+      }
+      function date(s) {
+        return s is string && s.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
+      }
+      function validCover(d) {
+        let f = d.fields;
+        let common = ['courseCode', 'courseTitle', 'teacherName', 'teacherDesignation', 'teacherDept', 'submissionDate'];
+        return d.keys().hasOnly(['version', 'type', 'design', 'fields']) && d.version == 1 &&
+          f is map && text(f.courseCode, 128) && text(f.courseTitle, 2048) && text(f.teacherName, 512) &&
+          f.teacherDesignation is string && f.teacherDesignation.size() <= 512 &&
+          f.teacherDept is string && f.teacherDept.size() <= 512 && date(f.submissionDate) &&
+          ((d.type == 'assignment' && d.design in ['v1', 'v2'] && text(f.assignmentTitle, 4096) &&
+            f.keys().hasOnly(common.concat(['assignmentTitle']))) ||
+           (d.type == 'labReport' && d.design == 'v1' && text(f.experimentNo, 128) && text(f.experimentName, 4096) &&
+            f.keys().hasOnly(common.concat(['experimentNo', 'experimentName', 'includeExperimentDate', 'experimentDate'])) &&
+            ((f.includeExperimentDate == false && !('experimentDate' in f)) ||
+             (f.includeExperimentDate == true && date(f.experimentDate)))));
+      }
+      allow get: if slug.matches('[a-z0-9-]{1,32}-[0-9a-f]{16}');
+      allow create: if slug.matches('[a-z0-9-]{1,32}-[0-9a-f]{16}') && validCover(request.resource.data);
+    }
+
     function isSignedIn() {
       return request.auth != null;
     }
