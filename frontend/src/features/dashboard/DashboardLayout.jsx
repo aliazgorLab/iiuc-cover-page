@@ -18,6 +18,7 @@ export const DashboardLayout = () => {
     { path: '/dashboard/history', label: 'Cover History', icon: History },
     { path: '/dashboard/lab-index-history', label: 'My Lab Indexes', icon: Layers },
     { path: '/dashboard/templates', label: 'Saved Templates', icon: FileText },
+    { path: '/welcome', label: 'Student tour', icon: Layers },
     ...(isAdmin ? [{ path: '/admin', label: 'Admin Portal', icon: Shield }] : []),
   ];
 

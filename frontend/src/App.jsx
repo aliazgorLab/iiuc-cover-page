@@ -14,6 +14,7 @@ import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
 import Presentation from './pages/Presentation';
 import LoginPage from './pages/LoginPage';
+import FeedbackPage from './pages/FeedbackPage';
 import AdminRoute from './components/AdminRoute';
 import DevAuthDiagnostic from './components/ui/DevAuthDiagnostic';
 import VersionUpdateModal from './components/ui/VersionUpdateModal';
@@ -73,6 +74,8 @@ function App() {
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="terms" element={<TermsPage />} />
           <Route path="login" element={<LoginPage />} />
+          <Route path="feedback" element={<FeedbackPage />} />
+          <Route path="welcome" element={<Navigate to="/dashboard?tour=1" replace />} />
         </Route>
 
         {/* ── STUDENT DASHBOARD ─────────────────────── */}

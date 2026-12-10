@@ -227,6 +227,7 @@ export const googleAuth = async (req, res, next) => {
     return res.json({
       success: true,
       token: accessToken,
+      isNewRegistration,
       refreshToken,
       user: {
         id: userId,

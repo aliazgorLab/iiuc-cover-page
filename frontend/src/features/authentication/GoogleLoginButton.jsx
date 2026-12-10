@@ -52,7 +52,11 @@ export const GoogleLoginButton = ({ onSuccessRedirect = '/dashboard' }) => {
       }
 
       toast.success(`Welcome, ${data.user.name}! IIUC Academic Sign-In verified.`);
-      navigate(onSuccessRedirect);
+      const tourKey = `iiuc_student_tour_${data.user.email || data.user.id}`;
+      // Older auth deployments omit the registration flag. Offer the tour once per account on this device.
+      const showTour = data.isNewRegistration ?? !localStorage.getItem(tourKey);
+      localStorage.setItem(tourKey, 'seen');
+      navigate(showTour ? '/welcome' : onSuccessRedirect);
     } catch (error) {
       console.error('Google Server Verification Error:', error);
       toast.error('Unable to connect to IIUC Auth Server.');

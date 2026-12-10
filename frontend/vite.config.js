@@ -1,6 +1,7 @@
 /* global process */
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { handleFeedback } from './api/feedback.js'
 
 // Fail-closed staging build validation
 export default defineConfig(({ mode }) => {
@@ -47,6 +48,14 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: 'local-feedback-api',
+        configureServer(server) {
+          server.middlewares.use('/api/feedback', (req, res) => handleFeedback(req, res, env.FEEDBACK_SCRIPT_URL));
+        },
+      },
+    ],
   };
 });
