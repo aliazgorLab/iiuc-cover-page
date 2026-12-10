@@ -64,6 +64,7 @@ function App() {
           <Route index element={<Home />} />
           <Route path="create" element={<Create />} />
           <Route path="create/class" element={<SharedClassCover />} />
+          <Route path="create/class/:slug" element={<SharedClassCover />} />
           <Route path="c/:slug" element={<SharedClassCover />} />
           <Route path="templates" element={<TemplatesPage />} />
           <Route path="guideline" element={<Guideline />} />

@@ -46,7 +46,7 @@ test('missing, corrupt, unsupported and incomplete snapshots are rejected', () =
   }
 });
 
-test('createShortClassLink uses /c/<slug> when backend succeeds and falls back on failure', async () => {
+test('createShortClassLink uses /create/class/<slug> when backend succeeds and falls back on failure', async () => {
   const fields = { ...common, assignmentTitle: 'Queue Displacement Defense' };
   const originalFetch = globalThis.fetch;
 
@@ -56,7 +56,7 @@ test('createShortClassLink uses /c/<slug> when backend succeeds and falls back o
   });
 
   const shortUrl = await createShortClassLink('assignment', 'v1', fields, 'https://api.example/api/v1');
-  assert.equal(shortUrl, 'https://covers.example/c/queue-displacement-defense-a1b2');
+  assert.equal(shortUrl, 'https://covers.example/create/class/queue-displacement-defense-a1b2');
 
   globalThis.fetch = async () => {
     throw new Error('network down');

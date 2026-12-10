@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/create/class/:slug",
+      "destination": "/api/class-preview?slug=:slug"
+    },
+    {
+      "source": "/c/:slug",
+      "destination": "/api/class-preview?slug=:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

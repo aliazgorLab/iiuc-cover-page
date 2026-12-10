@@ -63,7 +63,7 @@ export async function createShortClassLink(type, design, data, apiBaseUrl) {
   }
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 15000) : null;
 
   try {
     const res = await fetch(`${apiBaseUrl}/class-shares`, {
@@ -80,7 +80,7 @@ export async function createShortClassLink(type, design, data, apiBaseUrl) {
     const json = await res.json();
     const slug = json?.data?.slug;
     if (typeof slug === 'string' && /^[a-z0-9-]+$/i.test(slug)) {
-      return new URL(`/c/${slug}`, window.location.origin).href;
+      return new URL(`/create/class/${slug}`, window.location.origin).href;
     }
     return fallbackUrl;
   } catch {

@@ -4,8 +4,9 @@ import { Sparkles, X, CheckCircle2, ShieldCheck, FileText, Zap, UserCheck, Arrow
 
 export const VersionUpdateModal = () => {
   const isCreateClass = Boolean(useMatch('/create/class'));
+  const isCreateClassSlug = Boolean(useMatch('/create/class/:slug'));
   const isShortClass = Boolean(useMatch('/c/:slug'));
-  const sharedCover = isCreateClass || isShortClass;
+  const sharedCover = isCreateClass || isCreateClassSlug || isShortClass;
   const [isOpen, setIsOpen] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
