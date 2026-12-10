@@ -1,6 +1,7 @@
 import React from 'react';
 import logoImg from '../../../Image/logo.png';
 import footerImg from '../../../Image/footer.png';
+import { formatCoverDate } from '../../../utils/formatCoverDate';
 
 /**
  * Assignment Cover V2.0
@@ -10,13 +11,7 @@ import footerImg from '../../../Image/footer.png';
 export const AssignmentCoverV2 = ({ data }) => {
   const fmt = (val, fallback) => (val && val.trim?.() ? val : fallback);
 
-  const submissionDate = data?.submissionDate
-    ? new Date(data.submissionDate).toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-      })
-    : '—';
+  const submissionDate = formatCoverDate(data?.submissionDate) || '—';
 
   return (
     <div className="preview-wrapper-v2">

@@ -1,6 +1,7 @@
 import logoImg from '../../Image/logo.png';
 import varsityNameImg from '../../Image/varsitityName.png';
 import footerImg from '../../Image/footer.png';
+import { formatCoverDate } from '../../utils/formatCoverDate';
 
 /**
  * ProjectCover Component
@@ -196,7 +197,7 @@ const ProjectCover = ({
 
             {/* Footer: Date of Submission */}
             <div className="footer-date">
-              DATE OF SUBMISSION: {date || ''}
+              DATE OF SUBMISSION: {formatCoverDate(date)}
             </div>
 
             {/* Campus Footer Image */}

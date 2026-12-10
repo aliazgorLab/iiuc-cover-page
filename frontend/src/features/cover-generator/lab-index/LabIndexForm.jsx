@@ -8,6 +8,7 @@ import { useCoverStore } from '../../../stores/useCoverStore';
 import { importPreviousLabData, fetchOfficialLabTemplate } from '../../../services/labIndexService';
 import { getLabIndex, saveLabIndex } from '../../../services/labIndexRecordService';
 import { AdminModal } from '../../admin/components/AdminModal';
+import { formatCoverDate } from '../../../utils/formatCoverDate';
 
 export const LabIndexForm = () => {
   const {
@@ -468,7 +469,7 @@ export const LabIndexForm = () => {
                         Experiment {item.number}
                       </span>
                       <span className="font-mono text-[11px] text-slate-400 font-semibold">
-                        {item.date}
+                        {formatCoverDate(item.date)}
                       </span>
                     </div>
                     <p className="font-bold text-slate-800 mt-1 truncate">{item.name}</p>

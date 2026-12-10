@@ -2,6 +2,7 @@ import React from 'react';
 import logoImg from '../../../Image/logo.png';
 import varsityNameImg from '../../../Image/varsitityName.png';
 import footerImg from '../../../Image/footer.png';
+import { formatCoverDate } from '../../../utils/formatCoverDate';
 
 export const AssignmentCover = ({ data }) => {
   return (
@@ -116,7 +117,7 @@ export const AssignmentCover = ({ data }) => {
               </div>
             </div>
             <div className="footer-details">
-              <div className="date">DATE OF SUBMISSION : {data?.submissionDate || ''}</div>
+              <div className="date">DATE OF SUBMISSION : {formatCoverDate(data?.submissionDate)}</div>
               <div className="remark-box">
                 <span className="remark-text">REMARK:</span>
               </div>
