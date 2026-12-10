@@ -3,7 +3,9 @@ import { useMatch } from 'react-router-dom';
 import { Sparkles, X, CheckCircle2, ShieldCheck, FileText, Zap, UserCheck, ArrowRight, Calendar } from 'lucide-react';
 
 export const VersionUpdateModal = () => {
-  const sharedCover = Boolean(useMatch('/create/class'));
+  const isCreateClass = Boolean(useMatch('/create/class'));
+  const isShortClass = Boolean(useMatch('/c/:slug'));
+  const sharedCover = isCreateClass || isShortClass;
   const [isOpen, setIsOpen] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
 

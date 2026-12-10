@@ -37,11 +37,57 @@ function snapshot(type, design, data) {
   return { version: 1, type, design, fields };
 }
 
+export function readClassSnapshot(value) {
+  try {
+    return value && typeof value === 'object' && value.version === 1
+      ? snapshot(value.type, value.design, value.fields)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createClassLink(type, design, data) {
   const bytes = new TextEncoder().encode(JSON.stringify(snapshot(type, design, data)));
   if (bytes.length > maxFragmentLength * 3 / 4) throw new Error('Shorten the class details before sharing.');
   const encoded = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
   return new URL('/create/class#' + encoded, window.location.origin).href;
+}
+
+export async function createShortClassLink(type, design, data, apiBaseUrl) {
+  const payload = snapshot(type, design, data);
+  const fallbackUrl = createClassLink(type, design, data);
+
+  if (!apiBaseUrl || typeof fetch !== 'function') {
+    return fallbackUrl;
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
+
+  try {
+    const res = await fetch(`${apiBaseUrl}/class-shares`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: payload.type,
+        design: payload.design,
+        fields: payload.fields,
+      }),
+      signal: controller?.signal,
+    });
+    if (!res.ok) return fallbackUrl;
+    const json = await res.json();
+    const slug = json?.data?.slug;
+    if (typeof slug === 'string' && /^[a-z0-9-]+$/i.test(slug)) {
+      return new URL(`/c/${slug}`, window.location.origin).href;
+    }
+    return fallbackUrl;
+  } catch {
+    return fallbackUrl;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
 }
 
 export function readClassLink(hash) {
@@ -51,7 +97,7 @@ export function readClassLink(hash) {
     const binary = atob(encoded.replaceAll('-', '+').replaceAll('_', '/'));
     const json = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, char => char.charCodeAt(0)));
     const value = JSON.parse(json);
-    return value.version === 1 ? snapshot(value.type, value.design, value.fields) : null;
+    return readClassSnapshot(value);
   } catch {
     return null;
   }

@@ -24,6 +24,7 @@ import departmentRoutes from './routes/departmentRoutes.js';
 import labIndexRoutes from './routes/labIndexRoutes.js';
 import labExperimentTemplateRoutes from './routes/labExperimentTemplateRoutes.js';
 import labIndexRecordRoutes from './routes/labIndexRecordRoutes.js';
+import classShareRoutes from './routes/classShareRoutes.js';
 
 import { apiLimiter } from './middleware/rateLimiter.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -94,6 +95,7 @@ app.use('/api/v1/departments', departmentRoutes);
 app.use('/api/v1/lab-index', labIndexRoutes);
 app.use('/api/v1/lab-experiments', labExperimentTemplateRoutes);
 app.use('/api/v1/lab-index-records', labIndexRecordRoutes);
+app.use('/api/v1/class-shares', classShareRoutes);
 
 // 404 handler for unmatched routes
 app.use((req, res) => {

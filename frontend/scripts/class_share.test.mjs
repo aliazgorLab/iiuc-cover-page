@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createClassLink, readClassLink } from '../src/utils/classShare.js';
+import { createClassLink, createShortClassLink, readClassLink, readClassSnapshot } from '../src/utils/classShare.js';
 
 globalThis.window = { location: { origin: 'https://covers.example' } };
 const common = {
@@ -44,4 +44,32 @@ test('missing, corrupt, unsupported and incomplete snapshots are rejected', () =
     encode({ ...valid, fields: { ...valid.fields, submissionDate: '2026-02-31' } })]) {
     assert.equal(readClassLink(hash), null);
   }
+});
+
+test('createShortClassLink uses /c/<slug> when backend succeeds and falls back on failure', async () => {
+  const fields = { ...common, assignmentTitle: 'Queue Displacement Defense' };
+  const originalFetch = globalThis.fetch;
+
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({ success: true, data: { slug: 'queue-displacement-defense-a1b2' } }),
+  });
+
+  const shortUrl = await createShortClassLink('assignment', 'v1', fields, 'https://api.example/api/v1');
+  assert.equal(shortUrl, 'https://covers.example/c/queue-displacement-defense-a1b2');
+
+  globalThis.fetch = async () => {
+    throw new Error('network down');
+  };
+
+  const fallbackUrl = await createShortClassLink('assignment', 'v1', fields, 'https://api.example/api/v1');
+  assert.ok(fallbackUrl.startsWith('https://covers.example/create/class#'));
+  assert.deepEqual(readClassSnapshot(readClassLink(new URL(fallbackUrl).hash)), {
+    version: 1,
+    type: 'assignment',
+    design: 'v1',
+    fields,
+  });
+
+  globalThis.fetch = originalFetch;
 });
