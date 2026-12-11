@@ -17,7 +17,7 @@ Day-first dates
 Cover previews and PDF downloads now use DD/MM/YYYY. For example, 10/12/2026 means 10 December 2026.
 
 A short tour after sign-in
-New students get a three-step tour of the dashboard, cover editor and feedback page. You can skip it or open “Student tour” from your dashboard whenever you need it.
+A three-step tour starts each time you sign in. It shows you the dashboard, cover editor and feedback page. You can skip it or open “Student tour” from your dashboard whenever you need it.
 
 Feedback and release notes
 Use Feedback to report a problem or suggest a change. You’ll see a confirmation when your report is saved. If sending is interrupted, your text stays in the form so you can retry. Open the notification bell to see the latest changes in the redesigned release panel.
@@ -38,5 +38,5 @@ export const feedbackUpdate = {
 export const recentUpdates = [
   { icon: Link2, title: 'Class cover links', detail: 'Share an assignment or lab cover. Classmates can fill in their own details.' },
   { icon: CalendarDays, title: 'Day-first dates', detail: 'Previews and PDF downloads show cover dates as DD/MM/YYYY.' },
-  { icon: Compass, title: 'Student tour', detail: 'After signing in, new students can explore the dashboard, cover editor, and feedback page.' },
+  { icon: Compass, title: 'Student tour', detail: 'Each time you sign in, take a short tour of the dashboard, cover editor, and feedback page.' },
 ];

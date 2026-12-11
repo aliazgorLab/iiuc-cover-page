@@ -9,7 +9,7 @@ export const LoginForm = () => {
         <span className="block text-xs font-bold text-gray-500 uppercase tracking-widest text-center">
           Academic Authentication
         </span>
-        <GoogleLoginButton onSuccessRedirect="/dashboard" />
+        <GoogleLoginButton />
       </div>
     </div>
   );

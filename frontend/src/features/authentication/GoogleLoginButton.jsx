@@ -7,17 +7,15 @@ import { useUserStore } from '../../stores/useUserStore';
 
 import { API_BASE_URL } from '../../config/apiConfig';
 
-export const GoogleLoginButton = ({ onSuccessRedirect = '/dashboard' }) => {
+export const GoogleLoginButton = () => {
   const navigate = useNavigate();
   const setAuth = useAuthStore((state) => state.setAuth);
   const setStudentProfile = useUserStore((state) => state.setStudentProfile);
-  const [isLoading, setIsLoading] = useState(false);
   const [isLoginProcessing, setIsLoginProcessing] = useState(false);
 
   const handleGoogleSuccess = async (credentialResponse) => {
     if (isLoginProcessing) return;
     setIsLoginProcessing(true);
-    setIsLoading(true);
     toast.info('Verifying IIUC Academic Identity with Server...');
 
     try {
@@ -31,7 +29,7 @@ export const GoogleLoginButton = ({ onSuccessRedirect = '/dashboard' }) => {
 
       const data = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !data.user || !data.token) {
         toast.error(
           data.message ||
             'Access Restricted: Only official IIUC academic email accounts are authorized.'
@@ -52,16 +50,11 @@ export const GoogleLoginButton = ({ onSuccessRedirect = '/dashboard' }) => {
       }
 
       toast.success(`Welcome, ${data.user.name}! IIUC Academic Sign-In verified.`);
-      const tourKey = `iiuc_student_tour_${data.user.email || data.user.id}`;
-      // Older auth deployments omit the registration flag. Offer the tour once per account on this device.
-      const showTour = data.isNewRegistration ?? !localStorage.getItem(tourKey);
-      localStorage.setItem(tourKey, 'seen');
-      navigate(showTour ? '/welcome' : onSuccessRedirect);
+      navigate('/dashboard?tour=1', { replace: true });
     } catch (error) {
       console.error('Google Server Verification Error:', error);
       toast.error('Unable to connect to IIUC Auth Server.');
     } finally {
-      setIsLoading(false);
       setIsLoginProcessing(false);
     }
   };

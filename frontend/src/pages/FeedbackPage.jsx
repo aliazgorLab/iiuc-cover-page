@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { CheckCircle2, MessageSquare, Send } from 'lucide-react';
 import { useAuthStore } from '../stores/useAuthStore';
+import WelcomeTour from './WelcomeTour';
 
 export default function FeedbackPage() {
   const studentName = useAuthStore(state => state.user?.name);
@@ -51,6 +52,7 @@ export default function FeedbackPage() {
       <MessageSquare aria-hidden="true" className="mb-4 h-8 w-8 text-[#006A4E]" />
       <h1 className="text-3xl font-extrabold text-slate-900">Feedback &amp; issues</h1>
       <p className="mt-2 text-slate-600">Tell the site owner what went wrong or what you’d like to change.</p>
+      <WelcomeTour />
       {status === 'sent' ? (
         <div className="mt-7 rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
           <p role="status" className="flex items-center gap-2 font-semibold text-emerald-900"><CheckCircle2 size={20} /> Your report was received.</p>

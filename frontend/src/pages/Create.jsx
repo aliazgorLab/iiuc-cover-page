@@ -21,6 +21,7 @@ import ProposalCoverV2 from '../features/cover-generator/proposal/ProposalCoverV
 import DocumentSelector from '../components/create/DocumentSelector';
 import PreviewPanel from '../components/create/PreviewPanel';
 import ClassShareButton from '../components/create/ClassShareButton';
+import WelcomeTour from './WelcomeTour';
 import StudentProfileCard from '../components/StudentProfileCard';
 import { validateCoverForm } from '../utils/validators';
 import { exportToPDF } from '../utils/pdfExporter';
@@ -33,6 +34,7 @@ import { API_BASE_URL as API } from '../config/apiConfig';
 const Create = ({ sharedClass = false }) => {
   const componentRef = useRef(null);
   const [searchParams] = useSearchParams();
+  const touring = !sharedClass && searchParams.get('tour') === '1';
   useStudentAcademicInfo();
 
   const {
@@ -93,7 +95,7 @@ const Create = ({ sharedClass = false }) => {
 
   // Check for unfinished drafts on mount
   useEffect(() => {
-    if (!token || sharedClass) return;
+    if (!token || sharedClass || touring) return;
     fetch(`${API}/drafts`, { headers })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
@@ -102,7 +104,7 @@ const Create = ({ sharedClass = false }) => {
         }
       })
       .catch(() => {});
-  }, [token, sharedClass]);
+  }, [token, sharedClass, touring]);
 
   // 30-Second Auto Save Draft Interval
   const currentData = getCurrentData();
@@ -132,12 +134,12 @@ const Create = ({ sharedClass = false }) => {
   }, [token, activeTab, currentData, setAutoSaved]);
 
   useEffect(() => {
-    if (sharedClass) return;
+    if (sharedClass || touring) return;
     const interval = setInterval(() => {
       autoSaveDraftToBackend();
     }, 30000); // 30 seconds auto-save
     return () => clearInterval(interval);
-  }, [autoSaveDraftToBackend, sharedClass]);
+  }, [autoSaveDraftToBackend, sharedClass, touring]);
 
   const handleRestoreDraft = () => {
     if (!draftPrompt) return;
@@ -444,6 +446,7 @@ const Create = ({ sharedClass = false }) => {
           </div>
 
           {/* Format Selector Bar */}
+          {touring && <WelcomeTour />}
           {!sharedClass && <DocumentSelector />}
         </div>
 
@@ -555,7 +558,7 @@ const Create = ({ sharedClass = false }) => {
       {/* Restore Draft Prompt Modal */}
       <AdminModal
         title="Continue Unfinished Academic Cover?"
-        isOpen={Boolean(draftPrompt)}
+        isOpen={!touring && Boolean(draftPrompt)}
         onClose={handleDiscardDraft}
         size="md"
       >

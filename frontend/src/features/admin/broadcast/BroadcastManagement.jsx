@@ -23,7 +23,9 @@ export const BroadcastManagement = () => {
   const [selectedDept, setSelectedDept] = useState('');
   const [departments, setDepartments] = useState([]);
   const [selectedUserIds, setSelectedUserIds] = useState([]);
-  const [recipientCount, setRecipientCount] = useState(0);
+  const [recipientCount, setRecipientCount] = useState(null);
+  const [countError, setCountError] = useState('');
+  const [countAttempt, setCountAttempt] = useState(0);
   const [isCalculatingCount, setIsCalculatingCount] = useState(false);
 
   // Selective Student List Picker State
@@ -85,9 +87,16 @@ export const BroadcastManagement = () => {
   }, [targetType, studentSearch, token, headers]);
 
   useEffect(() => {
-    setRecipientCount(0);
-    if (!token || (targetType === 'DEPARTMENT' && !selectedDept) ||
+    setRecipientCount(null);
+    setCountError('');
+    if (!token) {
+      setCountError('Sign in as an administrator to load recipients.');
+      setIsCalculatingCount(false);
+      return;
+    }
+    if ((targetType === 'DEPARTMENT' && !selectedDept) ||
         (targetType === 'SELECTIVE' && !selectedUserIds.length)) {
+      setRecipientCount(0);
       setIsCalculatingCount(false);
       return;
     }
@@ -97,13 +106,22 @@ export const BroadcastManagement = () => {
       method: 'POST', headers, signal: controller.signal,
       body: JSON.stringify({ targetType, department: selectedDept, selectedUserIds }),
     }).then(async res => {
-      if (!res.ok) throw new Error();
-      const { data } = await res.json();
-      if (!controller.signal.aborted) setRecipientCount(data.recipientCount);
-    }).catch(() => { if (!controller.signal.aborted) toast.error('Could not count recipients.'); })
+      if (res.status === 404) throw new Error('The configured API has no recipient-count endpoint. Check the broadcast backend deployment.');
+      if (res.status === 401) throw new Error('Your session has expired. Sign in again to load recipients.');
+      if (res.status === 403) throw new Error('This account does not have permission to load broadcast recipients.');
+      if (!res.ok) throw new Error(`The broadcast service returned HTTP ${res.status}. Please retry.`);
+      const result = await res.json().catch(() => null);
+      const count = result?.data?.recipientCount;
+      if (!Number.isSafeInteger(count) || count < 0) throw new Error('The broadcast service returned an invalid recipient count.');
+      if (!controller.signal.aborted) setRecipientCount(count);
+    }).catch(error => {
+      if (!controller.signal.aborted) {
+        setCountError(error instanceof TypeError ? 'Could not reach the broadcast service. Check the connection and retry.' : error.message);
+      }
+    })
       .finally(() => { if (!controller.signal.aborted) setIsCalculatingCount(false); });
     return () => controller.abort();
-  }, [token, headers, targetType, selectedDept, selectedUserIds]);
+  }, [token, headers, targetType, selectedDept, selectedUserIds, countAttempt]);
 
   // Fetch Broadcast History Logs
   const fetchBroadcastLogs = useCallback(async () => {
@@ -237,11 +255,11 @@ export const BroadcastManagement = () => {
           </button>
           <button
             onClick={() => setIsConfirmModalOpen(true)}
-            disabled={recipientCount === 0 || isCalculatingCount || isSendingBroadcast}
+            disabled={!recipientCount || isCalculatingCount || isSendingBroadcast}
             className="px-5 py-2 bg-[#006A4E] hover:bg-[#00523d] disabled:opacity-50 text-white text-xs font-extrabold rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
           >
             <Sparkles className="h-4 w-4 text-yellow-300" />
-            <span>Broadcast Announcement ({recipientCount})</span>
+            <span>Broadcast Announcement{recipientCount !== null && ` (${recipientCount})`}</span>
           </button>
         </div>
       </div>
@@ -260,9 +278,16 @@ export const BroadcastManagement = () => {
                 <h3 className="font-extrabold text-slate-900 text-sm">1. Target Audience Selection</h3>
               </div>
               <span className="text-xs font-black px-2.5 py-1 bg-emerald-50 text-[#006A4E] rounded-full border border-emerald-200">
-                {isCalculatingCount ? 'Calculating...' : `${recipientCount} Active Recipients`}
+                {isCalculatingCount ? 'Calculating...' : recipientCount === null ? 'Count unavailable' : `${recipientCount} Active Recipients`}
               </span>
             </div>
+
+            {countError && (
+              <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                <span>{countError}</span>
+                {token && <button type="button" onClick={() => setCountAttempt(value => value + 1)} className="font-semibold underline">Retry</button>}
+              </div>
+            )}
 
             {/* Target Options */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -4,6 +4,7 @@ import { PlusCircle, FileText, User, History, Layers, ShieldCheck, ArrowRight, C
 import { useUserStore } from '../../stores/useUserStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { StatsCard } from '../admin/components/StatsCard';
+import WelcomeTour from '../../pages/WelcomeTour';
 
 import { API_BASE_URL as API } from '../../config/apiConfig';
 
@@ -54,6 +55,7 @@ export const StudentDashboard = () => {
 
   return (
     <div className="space-y-8 animate-fadeInUp">
+      <WelcomeTour />
       {/* Student Academic Center Header */}
       <div className="bg-gradient-to-r from-[#1a1a50] via-[#006A4E] to-[#1a1a50] text-white p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
         <div className="space-y-3 relative z-10">
