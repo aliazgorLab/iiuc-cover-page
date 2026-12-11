@@ -1,36 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts';
 import { Users, FileText, Building2, TrendingUp, RefreshCw, ShieldAlert, Award, Calendar } from 'lucide-react';
 import { StatsCard } from '../components/StatsCard';
-import { toast } from 'react-toastify';
-
-import { API_BASE_URL as API } from '../../../config/apiConfig';
+import { useAdminData } from '../useAdminData';
 
 const fmt = (n) => (n != null ? n.toLocaleString() : '—');
 
 const PIE_COLORS = ['#006A4E', '#1a1a50', '#F3CF45', '#3B82F6', '#8B5CF6', '#EC4899'];
 
 export const AdminAnalytics = () => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const loadAnalytics = () => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
-    setLoading(true);
-    fetch(`${API}/admin/analytics`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((res) => {
-        if (res?.data) setData(res.data);
-      })
-      .catch(() => toast.error('Failed to load institutional analytics telemetry.'))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { loadAnalytics(); }, []);
+  const { data, loading, error, retry: loadAnalytics } = useAdminData('analytics');
 
   if (loading) {
     return (
@@ -39,6 +21,8 @@ export const AdminAnalytics = () => {
       </div>
     );
   }
+
+  if (error) return (<div role="alert" className="rounded-xl border border-amber-200 bg-white p-5"><p>{error}</p><button className="mt-2 text-sm font-bold text-[#006A4E]" onClick={loadAnalytics}>Retry analytics</button></div>);
 
   const { kpi = {}, dailyTrend = [], coversByType = [], coversByDept = [] } = data || {};
 
@@ -74,7 +58,7 @@ export const AdminAnalytics = () => {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard label="Total Registered Students" value={fmt(kpi.totalStudents)} icon={Users} color="navy" sub="IIUC academic accounts" />
-        <StatsCard label="Active Students" value={fmt(kpi.activeStudents)} icon={Users} color="emerald" sub="Operational status" />
+        <StatsCard label="Active Students" value={fmt(kpi.activeStudents)} icon={Users} color="emerald" sub="Accounts with active status" />
         <StatsCard label="Suspended Accounts" value={fmt(kpi.suspendedStudents)} icon={ShieldAlert} color="red" sub="Restricted access" />
         <StatsCard label="Total Covers Generated" value={fmt(kpi.totalCovers)} icon={FileText} color="amber" sub="All time submissions" />
       </div>
@@ -82,8 +66,8 @@ export const AdminAnalytics = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard label="Generated This Month" value={fmt(kpi.monthCovers)} icon={Calendar} color="emerald" sub="Current calendar month" />
         <StatsCard label="Today's Generation" value={fmt(kpi.todayCovers)} icon={TrendingUp} color="navy" sub="Logged today" />
-        <StatsCard label="Most Used Format" value={kpi.mostUsedTemplate} icon={Award} color="amber" sub="Popularity leader" />
-        <StatsCard label="Most Active Faculty" value={kpi.mostActiveDept} icon={Building2} color="slate" sub="Usage leader" />
+        <StatsCard label="Most Used Format" value={kpi.mostUsedTemplate || 'No recorded usage'} icon={Award} color="amber" sub="Popularity leader" />
+        <StatsCard label="Most Active Department" value={kpi.mostActiveDept || 'No recorded usage'} icon={Building2} color="slate" sub="Usage leader" />
       </div>
 
       {/* 30-Day Generation Trend LineChart */}
@@ -182,11 +166,11 @@ export const AdminAnalytics = () => {
             </div>
             <div>
               <h3 className="text-base font-black text-slate-900">Faculty Intelligence Statistics</h3>
-              <p className="text-xs text-slate-500 font-medium">Departmental distribution across 277 synchronized IIUC faculty members</p>
+              <p className="text-xs text-slate-500 font-medium">Active faculty members by department</p>
             </div>
           </div>
           <span className="px-3 py-1 bg-emerald-100 text-[#006A4E] text-xs font-black rounded-full">
-            {fmt(kpi.totalTeachers || 277)} Faculty Members
+            {fmt(kpi.totalTeachers)} Faculty Members
           </span>
         </div>
 
@@ -217,15 +201,15 @@ export const AdminAnalytics = () => {
             <div className="space-y-2 border border-slate-200/80 rounded-xl p-3 bg-slate-50">
               <div className="flex justify-between items-center text-xs py-1.5 border-b border-slate-200">
                 <span className="font-medium text-slate-600">Total Faculty Members</span>
-                <span className="font-black text-[#006A4E]">{fmt(kpi.totalTeachers || 277)}</span>
+                <span className="font-black text-[#006A4E]">{fmt(kpi.totalTeachers)}</span>
               </div>
               <div className="flex justify-between items-center text-xs py-1.5 border-b border-slate-200">
                 <span className="font-medium text-slate-600">Most Active Department</span>
-                <span className="font-bold text-slate-900">{kpi.mostActiveDept || 'Dept. of CSE'}</span>
+                <span className="font-bold text-slate-900">{kpi.mostActiveDept || 'No recorded usage'}</span>
               </div>
               <div className="flex justify-between items-center text-xs py-1.5">
                 <span className="font-medium text-slate-600">Departments Synchronized</span>
-                <span className="font-bold text-blue-600">14 Departments</span>
+                <span className="font-bold text-blue-600">{fmt(data.teachersByDept?.length)} Departments</span>
               </div>
             </div>
           </div>

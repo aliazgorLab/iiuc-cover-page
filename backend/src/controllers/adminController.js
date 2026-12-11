@@ -775,16 +775,16 @@ export const getAdminAnalytics = async (req, res, next) => {
       mostUsedTemplateAgg,
       dailyTrendAgg,
     ] = await Promise.all([
-      User.countDocuments({ role: 'STUDENT' }),
-      User.countDocuments({ role: 'STUDENT', accountStatus: 'ACTIVE' }),
-      User.countDocuments({ role: 'STUDENT', accountStatus: 'SUSPENDED' }),
+      User.countDocuments({ role: { $in: ['STUDENT', null] } }),
+      User.countDocuments(eligibleStudents),
+      User.countDocuments({ role: { $in: ['STUDENT', null] }, accountStatus: 'SUSPENDED' }),
       Teacher.countDocuments({ status: 'ACTIVE' }),
       Course.countDocuments(),
       Cover.countDocuments(),
       Cover.countDocuments({ createdAt: { $gte: today } }),
       Cover.countDocuments({ createdAt: { $gte: firstDayOfWeek } }),
       Cover.countDocuments({ createdAt: { $gte: firstDayOfMonth } }),
-      User.distinct('department'),
+      User.aggregate([{ $match: { role: { $in: ['STUDENT', null] } } }, { $group: { _id: profileDepartment } }]),
       Cover.aggregate([
         { $group: { _id: '$coverType', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
@@ -799,8 +799,10 @@ export const getAdminAnalytics = async (req, res, next) => {
             as: 'user',
           },
         },
-        { $unwind: { path: '$user', preserveNullAndEmpty: false } },
-        { $group: { _id: '$user.department', count: { $sum: 1 } } },
+        { $unwind: '$user' },
+        { $project: { department: firstDepartment('$user.academicProfile.department', firstDepartment('$user.academicInfo.department', '$user.department')) } },
+        { $match: { department: { $type: 'string', $ne: '' } } },
+        { $group: { _id: '$department', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
         { $limit: 6 },
       ]),
@@ -822,9 +824,9 @@ export const getAdminAnalytics = async (req, res, next) => {
       ]),
     ]);
 
-    const validDepartments = departments.filter(Boolean);
-    const mostUsedTemplate = mostUsedTemplateAgg[0]?._id || 'Assignment Cover';
-    const mostActiveDept = coversByDept[0]?._id || (validDepartments[0] || 'Dept. of CSE');
+    const validDepartments = departments.filter(item => item._id);
+    const mostUsedTemplate = mostUsedTemplateAgg[0]?._id || null;
+    const mostActiveDept = coversByDept[0]?._id || null;
 
     // Fill missing 30-day dates with 0 for clean continuous LineChart
     const trendMap = new Map(dailyTrendAgg.map((item) => [item._id, item.covers]));
@@ -851,7 +853,7 @@ export const getAdminAnalytics = async (req, res, next) => {
       todayCovers,
       weekCovers,
       monthCovers,
-      totalDepartments: validDepartments.length || 1,
+      totalDepartments: validDepartments.length,
       mostUsedTemplate,
       mostActiveDept,
     };
@@ -863,9 +865,10 @@ export const getAdminAnalytics = async (req, res, next) => {
       coversByType,
       coversByDept,
       teachersByDept: await Teacher.aggregate([
+        { $match: { status: 'ACTIVE' } },
         { $group: { _id: '$department', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
-        { $limit: 10 },
+
       ]),
       teachersByFaculty: await Teacher.aggregate([
         { $group: { _id: { $ifNull: ['$faculty', 'FSE'] }, count: { $sum: 1 } } },
