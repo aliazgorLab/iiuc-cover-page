@@ -30,7 +30,7 @@ const Footer = () => {
                 A standardized academic document platform engineered for students at International Islamic University Chittagong.
               </p>
               <div className="text-[11px] font-bold text-[#F3CF45] uppercase tracking-wider">
-                Official A4 Dimensions • Vector PDF Output
+                A4 · 210 × 296 mm · PDF &amp; JPG
               </div>
             </div>
 

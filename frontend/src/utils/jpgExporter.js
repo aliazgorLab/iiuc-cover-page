@@ -3,11 +3,11 @@ import { toast } from 'react-toastify';
 
 export const exportToJPG = async (element, filePrefix, studentId) => {
   if (!element) {
-    toast.error('Unable to locate template container. Please try again.');
+    toast.error('Preview not ready. Try again', { toastId: 'export' });
     return;
   }
 
-  toast.info('Generating high-resolution JPG...');
+  toast.loading('Preparing JPG', { toastId: 'export' });
 
   try {
     const canvas = await html2canvas(element, {
@@ -25,12 +25,13 @@ export const exportToJPG = async (element, filePrefix, studentId) => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      toast.success('JPG downloaded successfully!');
+      toast.success('JPG downloaded', { toastId: 'export' });
     } else {
       window.open(imageData);
+      toast.dismiss('export');
     }
   } catch (error) {
     console.error('JPG generation error:', error);
-    toast.error('Failed to generate JPG. Please try again.');
+    toast.error('JPG failed. Try again', { toastId: 'export' });
   }
 };

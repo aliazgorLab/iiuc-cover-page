@@ -18,7 +18,7 @@ export const StudentLabIndexHistory = () => {
       const list = await getAllUserLabIndexRecords();
       setRecords(list);
     } catch {
-      toast.error('Failed to load saved lab index records.');
+      toast.error('Couldn’t load lab indexes');
     } finally {
       setLoading(false);
     }
@@ -30,10 +30,10 @@ export const StudentLabIndexHistory = () => {
     if (!window.confirm(`Are you sure you want to delete the saved Lab Index for ${courseCode}?`)) return;
     try {
       await deleteLabIndex(id);
-      toast.success('Lab Index record deleted.');
+      toast.success('Lab index deleted');
       setRecords((prev) => prev.filter((r) => r._id !== id));
     } catch {
-      toast.error('Could not delete lab index record.');
+      toast.error('Couldn’t delete lab index');
     }
   };
 
@@ -54,7 +54,7 @@ export const StudentLabIndexHistory = () => {
       setExperiments(formatted);
     }
 
-    toast.info(`Restored ${rec.courseCode} Lab Index into workspace.`);
+    toast.success(`${rec.courseCode} opened in editor`);
     navigate('/create');
   };
 

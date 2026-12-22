@@ -22,7 +22,7 @@ export const PdfAttachmentUploader = ({ attachedPdf, onAttach, onRemove }) => {
     // Validation 1: File type check
     const isPdfType = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdfType) {
-      toast.error('Only PDF files are allowed.');
+      toast.error('Only PDF files can be attached');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -30,7 +30,7 @@ export const PdfAttachmentUploader = ({ attachedPdf, onAttach, onRemove }) => {
     // Validation 2: Maximum size check (20MB)
     const MAX_SIZE_BYTES = 20 * 1024 * 1024; // 20MB
     if (file.size > MAX_SIZE_BYTES) {
-      toast.error('PDF file size exceeds maximum limit of 20MB.');
+      toast.error('PDF is larger than 20 MB');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -49,10 +49,10 @@ export const PdfAttachmentUploader = ({ attachedPdf, onAttach, onRemove }) => {
       };
 
       onAttach(pdfData);
-      toast.success(`✓ Attached document (${pageCount} ${pageCount === 1 ? 'page' : 'pages'}) successfully!`);
+      toast.success(`PDF attached · ${pageCount} ${pageCount === 1 ? 'page' : 'pages'}`);
     } catch (err) {
       console.error('File parsing error:', err);
-      toast.error(err.message || 'This PDF cannot be processed. Please upload another file.');
+      toast.error(err.message || 'This PDF can’t be used. Try another file');
       if (fileInputRef.current) fileInputRef.current.value = '';
     } finally {
       setIsParsing(false);

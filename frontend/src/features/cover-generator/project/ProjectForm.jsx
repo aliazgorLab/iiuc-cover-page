@@ -31,7 +31,7 @@ export const ProjectForm = () => {
       {/* Project Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">📝</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Project Details</h3>
         </div>
         <FormInput
@@ -45,7 +45,7 @@ export const ProjectForm = () => {
       {/* Course Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">📚</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Course Details</h3>
         </div>
         <CourseSelector
@@ -58,7 +58,7 @@ export const ProjectForm = () => {
       {/* Teacher Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">👨‍🏫</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Teacher Details</h3>
         </div>
         <TeacherSelector
@@ -74,7 +74,7 @@ export const ProjectForm = () => {
       {/* Group Members */}
       <div className="bento-card p-6 space-y-4">
         <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-          <span className="text-2xl">👥</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">
             Group Members ({groupMembers.length}/{MAX_PROJECT_MEMBERS})
           </h3>
@@ -129,7 +129,7 @@ export const ProjectForm = () => {
       {/* Department & Date Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">🏛️</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Department & Submission</h3>
         </div>
         <div className="space-y-4">

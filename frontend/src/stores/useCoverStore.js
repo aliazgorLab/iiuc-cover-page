@@ -72,6 +72,7 @@ export const createCoverStore = () => createStore((set, get) => ({
   activeTab: 'assignment', // assignment, labReport, labIndex, project, proposal
   assignmentVersion: 'v1', // 'v1' | 'v2' — template version switcher
   proposalVersion: 'v1', // 'v1' | 'v2' — classic docx vs modern IIUC layout
+  labReportVersion: 'v1', // 'v1' | 'v2' — classic vs editorial lab report
   error: '',
   autoSaved: false,
 
@@ -109,6 +110,7 @@ export const createCoverStore = () => createStore((set, get) => ({
   setActiveTab: (tab) => set({ activeTab: tab, error: '' }),
   setAssignmentVersion: (ver) => set({ assignmentVersion: ver }),
   setProposalVersion: (ver) => set({ proposalVersion: ver }),
+  setLabReportVersion: (ver) => set({ labReportVersion: ver }),
   setError: (msg) => set({ error: msg }),
   setAutoSaved: (val) => set({ autoSaved: val }),
   setIsGuest: (val) => set({ isGuest: val }),

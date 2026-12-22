@@ -112,7 +112,7 @@ export const LabIndexForm = () => {
     if (!labIndexData.courseTitle && officialTemplate.courseTitle) {
       updateLabIndex('courseTitle', officialTemplate.courseTitle);
     }
-    toast.success(`✓ ${formatted.length} official lab experiments loaded for ${officialTemplate.courseCode}!`);
+    toast.success(`${formatted.length} experiments loaded`);
   };
 
   const handleLoadSavedRecord = () => {
@@ -129,13 +129,13 @@ export const LabIndexForm = () => {
     if (savedRecord.studentId) updateLabIndex('studentId', savedRecord.studentId);
     if (savedRecord.section) updateLabIndex('section', savedRecord.section);
 
-    toast.success(`✓ Restored saved lab record for ${savedRecord.courseCode} (${savedRecord.completedExperiments}/${savedRecord.totalExperiments} completed)!`);
+    toast.success(`Saved record restored · ${savedRecord.completedExperiments}/${savedRecord.totalExperiments} done`);
   };
 
   const handleFetchPreviousLabData = async () => {
     const courseCode = labIndexData.courseCode?.trim();
     if (!courseCode) {
-      toast.warn('Please select or enter a Course Code (e.g. EEE-1122) first.');
+      toast.warn('Enter a course code first');
       return;
     }
 
@@ -143,15 +143,15 @@ export const LabIndexForm = () => {
     try {
       const items = await importPreviousLabData(courseCode);
       if (!items || items.length === 0) {
-        toast.info(`No previous lab reports found for ${courseCode}. You can manually add experiments.`);
+        toast.info(`No earlier lab reports for ${courseCode}`);
       } else {
         setImportedItems(items);
         setSelectedIndices(items.map((_, i) => i));
         setShowPreviewModal(true);
-        toast.success(`Found ${items.length} previous lab experiment(s) for ${courseCode}!`);
+        toast.success(`${items.length} earlier ${items.length === 1 ? 'experiment' : 'experiments'} found`);
       }
     } catch (err) {
-      toast.error(err.message || 'Failed to fetch previous lab reports.');
+      toast.error(err.message || 'Couldn’t load earlier lab reports');
     } finally {
       setIsImporting(false);
     }
@@ -166,12 +166,12 @@ export const LabIndexForm = () => {
   const handleConfirmImport = () => {
     const selectedList = importedItems.filter((_, i) => selectedIndices.includes(i));
     if (selectedList.length === 0) {
-      toast.warn('Please select at least one experiment to import.');
+      toast.warn('Select at least one experiment');
       return;
     }
 
     mergeExperiments(selectedList);
-    toast.success(`Imported ${selectedList.length} lab experiment(s) into index!`);
+    toast.success(`${selectedList.length} added to the index`);
     setShowPreviewModal(false);
   };
 
@@ -196,7 +196,7 @@ export const LabIndexForm = () => {
       {/* Course Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">📚</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Course Details</h3>
         </div>
         <CourseSelector
@@ -243,7 +243,7 @@ export const LabIndexForm = () => {
       {/* Student Details */}
       <div className="bento-card p-6 space-y-4">
         <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-          <span className="text-2xl">🎓</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Student Details</h3>
         </div>
 
@@ -278,7 +278,7 @@ export const LabIndexForm = () => {
         <div className="space-y-3 pb-3 border-b border-gray-100">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-2xl">📋</span>
+              <span className="lv2-sec-no" aria-hidden="true" />
               <div>
                 <h3 className="text-lg font-bold text-gray-900">Experiments List</h3>
                 <p className="text-xs font-semibold text-slate-500">

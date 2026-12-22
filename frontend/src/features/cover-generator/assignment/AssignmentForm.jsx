@@ -26,7 +26,7 @@ export const AssignmentForm = () => {
       {/* Assignment Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">📝</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Assignment Details</h3>
         </div>
         <FormInput
@@ -40,7 +40,7 @@ export const AssignmentForm = () => {
       {/* Course Details with Auto-Suggest */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">📚</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Course Details</h3>
         </div>
         <CourseSelector
@@ -53,7 +53,7 @@ export const AssignmentForm = () => {
       {/* Teacher Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">👨‍🏫</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Teacher Details</h3>
         </div>
         <TeacherSelector
@@ -69,7 +69,7 @@ export const AssignmentForm = () => {
       {/* Student Details */}
       <div className="bento-card p-6 space-y-4">
         <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-          <span className="text-2xl">🎓</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Student Details</h3>
         </div>
 
