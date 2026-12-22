@@ -26,7 +26,7 @@ export const LabReportForm = () => {
       {/* Experiment Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">🔬</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Experiment Details</h3>
         </div>
         <div className="space-y-4">
@@ -76,7 +76,7 @@ export const LabReportForm = () => {
       {/* Course Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">📚</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Course Details</h3>
         </div>
         <CourseSelector
@@ -89,7 +89,7 @@ export const LabReportForm = () => {
       {/* Teacher Details */}
       <div className="bento-card p-6">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-          <span className="text-2xl">👨‍🏫</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Teacher Details</h3>
         </div>
         <TeacherSelector
@@ -105,7 +105,7 @@ export const LabReportForm = () => {
       {/* Student Details */}
       <div className="bento-card p-6 space-y-4">
         <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-          <span className="text-2xl">🎓</span>
+          <span className="lv2-sec-no" aria-hidden="true" />
           <h3 className="text-lg font-bold text-gray-900">Student Details</h3>
         </div>
 

@@ -1,0 +1,470 @@
+/* ─────────────────────────────────────────────────────────────
+   Landing v2 — "Print Studio" design language
+   Brand palette unchanged: green #006A4E · navy #1a1a50 · gold #F3CF45
+   One easing curve, short durations, no looping decoration.
+   ───────────────────────────────────────────────────────────── */
+
+.lv2 {
+  --lv2-green: #006A4E;
+  --lv2-green-dark: #00523d;
+  --lv2-navy: #1a1a50;
+  --lv2-gold: #F3CF45;
+  --lv2-ink: #0f172a;
+  --lv2-muted: #475569;
+  --lv2-line: #e2e8f0;
+  --lv2-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --lv2-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--lv2-ink);
+}
+
+.lv2-mono {
+  font-family: var(--lv2-mono);
+  letter-spacing: 0.02em;
+}
+
+/* ── Scroll reveal ─────────────────────────────────────────── */
+.lv2-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s var(--lv2-ease), transform 0.7s var(--lv2-ease);
+  transition-delay: var(--d, 0ms);
+}
+.lv2-reveal.is-in,
+.is-in .lv2-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* Headline lines rise from a mask */
+.lv2-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+.lv2-line-mask > span {
+  display: inline-block;
+  transform: translateY(105%);
+  transition: transform 0.9s var(--lv2-ease);
+  transition-delay: var(--d, 0ms);
+}
+.is-in .lv2-line-mask > span {
+  transform: none;
+}
+
+/* Gold underline that draws itself */
+.lv2-underline {
+  position: relative;
+  white-space: nowrap;
+  isolation: isolate;
+}
+.lv2-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.02em;
+  height: 0.14em;
+  background: var(--lv2-gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.8s var(--lv2-ease) 0.75s;
+  z-index: -1;
+}
+.is-in .lv2-underline::after {
+  transform: scaleX(1);
+}
+
+/* ── Paper background: faint ruled grid ───────────────────── */
+.lv2-paper {
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* ── A4 sheet ─────────────────────────────────────────────── */
+.lv2-sheet {
+  container-type: inline-size;
+  aspect-ratio: 210 / 296;
+  background: #fff;
+  position: relative;
+  box-shadow:
+    0 1px 1px rgba(15, 23, 42, 0.04),
+    0 8px 16px -6px rgba(15, 23, 42, 0.08),
+    0 28px 60px -20px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+.lv2-sheet-frame {
+  position: absolute;
+  inset: 3.2cqw;
+  border: 0.55cqw solid var(--lv2-navy);
+  outline: 0.25cqw solid var(--lv2-navy);
+  outline-offset: -1.4cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3.6cqw 6cqw 0;
+}
+.lv2-sheet-watermark {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 52cqw;
+  transform: translate(-50%, -50%);
+  opacity: 0.07;
+  pointer-events: none;
+}
+.lv2-sheet-crest { width: 11cqw; }
+.lv2-sheet-name { width: 58cqw; margin-top: 1.6cqw; }
+.lv2-sheet-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 4.6cqw;
+  letter-spacing: 0.04em;
+  margin-top: 4cqw;
+  color: #111827;
+}
+.lv2-sheet-rows {
+  width: 100%;
+  margin-top: 3.4cqw;
+  display: grid;
+  row-gap: 1.7cqw;
+  font-size: 2.35cqw;
+  font-weight: 700;
+  color: #111827;
+  position: relative;
+}
+.lv2-sheet-row {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  min-height: 1.3em;
+}
+.lv2-sheet-sub {
+  font-weight: 800;
+  font-size: 2.6cqw;
+  text-decoration: underline;
+  text-underline-offset: 0.5cqw;
+}
+.lv2-sheet-box {
+  border: 0.3cqw solid #111827;
+  padding: 1.6cqw 2cqw;
+  text-align: center;
+  width: 58%;
+  margin: 0 auto;
+  min-height: 11cqw;
+  font-size: 2.3cqw;
+  line-height: 1.35;
+}
+.lv2-sheet-box strong { font-size: 3cqw; display: block; }
+.lv2-sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.9cqw;
+}
+.lv2-sheet-table th,
+.lv2-sheet-table td {
+  border: 0.22cqw solid #334155;
+  height: 4.1cqw;
+  padding: 0 1cqw;
+  text-align: left;
+}
+.lv2-sheet-table th { background: #f1f5f9; font-weight: 800; }
+.lv2-sheet-footer {
+  position: absolute;
+  left: 3.6cqw;
+  right: 3.6cqw;
+  bottom: 3.6cqw;
+  width: calc(100% - 7.2cqw);
+}
+
+/* Field highlight when a value is being filled */
+.lv2-fill {
+  transition: background-color 0.5s var(--lv2-ease), color 0.5s var(--lv2-ease);
+  border-radius: 0.4cqw;
+}
+.lv2-fill.is-active {
+  background-color: rgba(243, 207, 69, 0.45);
+}
+.lv2-caret::after {
+  content: '';
+  display: inline-block;
+  width: 0.35cqw;
+  height: 1em;
+  margin-left: 0.3cqw;
+  vertical-align: -0.12em;
+  background: var(--lv2-green);
+  animation: lv2-blink 1s steps(1) infinite;
+}
+@keyframes lv2-blink { 50% { opacity: 0; } }
+
+/* ── Print marks around the hero sheet ────────────────────── */
+.lv2-crop {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: #94a3b8;
+  border-style: solid;
+  border-width: 0;
+}
+.lv2-crop.tl { top: -30px; left: -30px; border-right-width: 1px; border-bottom-width: 1px; }
+.lv2-crop.tr { top: -30px; right: -30px; border-left-width: 1px; border-bottom-width: 1px; }
+.lv2-crop.bl { bottom: -30px; left: -30px; border-right-width: 1px; border-top-width: 1px; }
+.lv2-crop.br { bottom: -30px; right: -30px; border-left-width: 1px; border-top-width: 1px; }
+
+.lv2-ruler-x {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -46px;
+  height: 10px;
+  background-image: repeating-linear-gradient(
+    to right,
+    #94a3b8 0 1px,
+    transparent 1px calc(100% / 21)
+  );
+  border-bottom: 1px solid #94a3b8;
+}
+.lv2-ruler-y {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -46px;
+  width: 10px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    #94a3b8 0 1px,
+    transparent 1px calc(100% / 29.6)
+  );
+  border-right: 1px solid #94a3b8;
+}
+
+/* Sheet swap between samples */
+.lv2-swap {
+  transition: opacity 0.45s var(--lv2-ease), transform 0.45s var(--lv2-ease);
+}
+.lv2-swap.is-out {
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+}
+
+/* "Ready" export stamp */
+.lv2-stamp {
+  transition: opacity 0.4s var(--lv2-ease), transform 0.5s var(--lv2-ease);
+  opacity: 0;
+  transform: translateY(8px);
+}
+.lv2-stamp.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Template shelf ───────────────────────────────────────── */
+.lv2-shelf-item .lv2-sheet {
+  transition: transform 0.45s var(--lv2-ease), box-shadow 0.45s var(--lv2-ease);
+}
+.lv2-shelf-item:hover .lv2-sheet,
+.lv2-shelf-item:focus-visible .lv2-sheet {
+  transform: translateY(-8px);
+  box-shadow:
+    0 1px 1px rgba(15, 23, 42, 0.04),
+    0 14px 24px -8px rgba(15, 23, 42, 0.14),
+    0 40px 70px -24px rgba(0, 106, 78, 0.35);
+}
+.lv2-shelf-item .lv2-shelf-cta {
+  transition: color 0.3s var(--lv2-ease), gap 0.3s var(--lv2-ease);
+}
+.lv2-shelf-item:hover .lv2-shelf-cta { color: var(--lv2-green); gap: 0.6rem; }
+
+/* ── Stepper progress ─────────────────────────────────────── */
+.lv2-progress {
+  height: 2px;
+  background: var(--lv2-line);
+  overflow: hidden;
+}
+.lv2-progress > i {
+  display: block;
+  height: 100%;
+  background: var(--lv2-green);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.lv2-progress.is-running > i {
+  animation: lv2-progress var(--dur, 4200ms) linear forwards;
+}
+.lv2-progress.is-done > i { transform: scaleX(1); }
+@keyframes lv2-progress { to { transform: scaleX(1); } }
+
+/* ── Campus band parallax ─────────────────────────────────── */
+.lv2-parallax img {
+  will-change: transform;
+}
+
+/* ── Buttons ──────────────────────────────────────────────── */
+.lv2-link-arrow svg {
+  transition: transform 0.3s var(--lv2-ease);
+}
+.lv2-link-arrow:hover svg { transform: translateX(4px); }
+
+/* ── Reduced motion: show final state, no movement ────────── */
+@media (prefers-reduced-motion: reduce) {
+  .lv2-reveal,
+  .lv2-line-mask > span,
+  .lv2-underline::after,
+  .lv2-swap,
+  .lv2-stamp,
+  .lv2-shelf-item .lv2-sheet {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .lv2-underline::after { transform: scaleX(1) !important; }
+  .lv2-caret::after,
+  .lv2-progress > i { animation: none !important; }
+  .lv2-parallax img { transform: none !important; }
+}
+
+/* ── Department ribbon (marquee) ─────────────────────────── */
+.lv2-marquee {
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+.lv2-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: lv2-marquee 48s linear infinite;
+}
+.lv2-marquee:hover .lv2-marquee-track { animation-play-state: paused; }
+@keyframes lv2-marquee { to { transform: translateX(-50%); } }
+
+/* ── Bento cards ─────────────────────────────────────────── */
+.lv2-card {
+  background: #fff;
+  border: 1px solid var(--lv2-line);
+  border-radius: 1.25rem;
+  transition: border-color 0.4s var(--lv2-ease), box-shadow 0.4s var(--lv2-ease);
+}
+.lv2-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 24px 48px -28px rgba(15, 23, 42, 0.28);
+}
+.lv2-card-stage {
+  border-radius: 0.9rem;
+  border: 1px solid #eef2f6;
+}
+
+/* PDF merge: pages slide in behind the cover */
+.lv2-merge-page {
+  transition: transform 0.9s var(--lv2-ease), opacity 0.6s var(--lv2-ease);
+  transition-delay: var(--d, 0ms);
+  opacity: 0;
+  transform: translate(60%, 0) rotate(6deg);
+}
+.is-in .lv2-merge-page {
+  opacity: 1;
+  transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg));
+}
+
+/* Staggered list items */
+.lv2-stagger > * {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.5s var(--lv2-ease), transform 0.5s var(--lv2-ease);
+}
+.is-in .lv2-stagger > * { opacity: 1; transform: none; }
+.is-in .lv2-stagger > *:nth-child(1) { transition-delay: 0.25s; }
+.is-in .lv2-stagger > *:nth-child(2) { transition-delay: 0.4s; }
+.is-in .lv2-stagger > *:nth-child(3) { transition-delay: 0.55s; }
+.is-in .lv2-stagger > *:nth-child(4) { transition-delay: 0.7s; }
+.is-in .lv2-stagger > *:nth-child(5) { transition-delay: 0.85s; }
+
+/* ── FAQ ─────────────────────────────────────────────────── */
+.lv2-faq-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s var(--lv2-ease);
+}
+.lv2-faq-body.is-open { grid-template-rows: 1fr; }
+.lv2-faq-icon {
+  transition: transform 0.4s var(--lv2-ease);
+}
+.is-open-btn .lv2-faq-icon { transform: rotate(45deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lv2-marquee-track { animation: none !important; }
+  .lv2-merge-page,
+  .lv2-stagger > * {
+    transition: none !important;
+    opacity: 1 !important;
+  }
+  .lv2-merge-page { transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)) !important; }
+}
+
+/* ── About: portrait wipe + timeline ─────────────────────── */
+.lv2-portrait {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 1.1s var(--lv2-ease) 0.15s;
+}
+.is-in .lv2-portrait { clip-path: inset(0 0 0 0); }
+.lv2-portrait img {
+  transform: scale(1.08);
+  transition: transform 1.6s var(--lv2-ease) 0.15s;
+}
+.is-in .lv2-portrait img { transform: scale(1); }
+
+.lv2-timeline-line {
+  transform-origin: top;
+  transform: scaleY(0);
+  transition: transform 1.6s var(--lv2-ease) 0.2s;
+}
+.is-in .lv2-timeline-line { transform: scaleY(1); }
+
+.lv2-row-link {
+  transition: color 0.3s var(--lv2-ease), padding-left 0.35s var(--lv2-ease);
+}
+.lv2-row-link:hover { padding-left: 0.5rem; color: var(--lv2-green); }
+.lv2-row-link svg { transition: transform 0.35s var(--lv2-ease); }
+.lv2-row-link:hover svg { transform: translate(3px, -3px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lv2-portrait { clip-path: none !important; transition: none !important; }
+  .lv2-portrait img { transform: none !important; transition: none !important; }
+  .lv2-timeline-line { transform: none !important; transition: none !important; }
+}
+
+/* ── Create workspace: numbered form sections ────────────── */
+.lv2-form { counter-reset: lv2sec; }
+.lv2-sec-no {
+  counter-increment: lv2sec;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 106, 78, 0.35);
+  flex-shrink: 0;
+}
+.lv2-sec-no::before {
+  content: counter(lv2sec, decimal-leading-zero);
+  font-family: var(--lv2-mono);
+  font-size: 11px;
+  color: var(--lv2-green);
+}
+.lv2-form .bento-card,
+.lv2-form .institutional-card {
+  border-radius: 1.25rem;
+  box-shadow: none;
+}
+.lv2-form .bento-card:hover,
+.lv2-form .institutional-card:hover {
+  box-shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.25);
+}
+.lv2-form h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+.lv2-form .bento-card:focus-within,
+.lv2-form .institutional-card:focus-within {
+  border-color: rgba(0, 106, 78, 0.45);
+}

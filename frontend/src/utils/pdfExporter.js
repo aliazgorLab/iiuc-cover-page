@@ -13,7 +13,7 @@ import { mergeCoverWithDocument } from './pdfMerger';
  */
 export const exportToPDF = async (element, filePrefix, studentId, attachedPdf = null) => {
   if (!element) {
-    toast.error('Unable to locate template container. Please try again.');
+    toast.error('Preview not ready. Try again', { toastId: 'export' });
     return;
   }
 
@@ -31,7 +31,7 @@ export const exportToPDF = async (element, filePrefix, studentId, attachedPdf = 
 
   // Flow A: If document is attached, perform Smart Merge
   if (attachedPdf && attachedPdf.file) {
-    toast.info('Preparing your submission PDF...');
+    toast.loading('Preparing PDF', { toastId: 'export' });
 
     try {
       // 1. Generate Cover PDF as ArrayBuffer
@@ -53,34 +53,34 @@ export const exportToPDF = async (element, filePrefix, studentId, attachedPdf = 
       document.body.removeChild(link);
       URL.revokeObjectURL(blobUrl);
 
-      toast.success('✓ Cover page added successfully. Downloading PDF...');
+      toast.success('PDF downloaded', { toastId: 'export' });
     } catch (mergeError) {
       console.error('PDF Merge Fallback Triggered:', mergeError);
-      toast.warn('Unable to merge documents. Downloading cover page only.');
+      toast.loading('Merge failed · downloading cover only', { toastId: 'export' });
 
       // Fallback: Download cover page alone so download never completely fails
       html2pdf()
         .set(options)
         .from(element)
         .save()
-        .then(() => toast.info('Cover page downloaded.'))
-        .catch(() => toast.error('Failed to generate cover PDF.'));
+        .then(() => toast.success('Cover downloaded', { toastId: 'export' }))
+        .catch(() => toast.error('PDF failed. Try again', { toastId: 'export' }));
     }
     return;
   }
 
   // Flow B: Standard single cover PDF download
-  toast.info('Generating high-resolution PDF...');
+  toast.loading('Preparing PDF', { toastId: 'export' });
 
   html2pdf()
     .set(options)
     .from(element)
     .save()
     .then(() => {
-      toast.success('PDF downloaded successfully!');
+      toast.success('PDF downloaded', { toastId: 'export' });
     })
     .catch((error) => {
       console.error('PDF generation error:', error);
-      toast.error('Failed to generate PDF. Please try again.');
+      toast.error('PDF failed. Try again', { toastId: 'export' });
     });
 };

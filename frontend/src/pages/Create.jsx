@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { ShieldCheck, FileText, Sparkles, Clock, Trash2, CheckCircle2 } from 'lucide-react';
+import { FileText, Clock, Trash2, CheckCircle2 } from 'lucide-react';
 import { useCoverStore } from '../stores/useCoverStore';
 import { useUserStore } from '../stores/useUserStore';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -11,6 +11,7 @@ import AssignmentCover from '../features/cover-generator/assignment/AssignmentCo
 import AssignmentCoverV2 from '../features/cover-generator/assignment/AssignmentCoverV2';
 import LabReportForm from '../features/cover-generator/lab-report/LabReportForm';
 import LabReportCover from '../features/cover-generator/lab-report/LabReportCover';
+import LabReportCoverV2 from '../features/cover-generator/lab-report/LabReportCoverV2';
 import LabIndexForm from '../features/cover-generator/lab-index/LabIndexForm';
 import LabIndexCover from '../features/cover-generator/lab-index/LabIndexCover';
 import ProjectForm from '../features/cover-generator/project/ProjectForm';
@@ -44,6 +45,8 @@ const Create = ({ sharedClass = false }) => {
     setAssignmentVersion,
     proposalVersion,
     setProposalVersion,
+    labReportVersion,
+    setLabReportVersion,
     error,
     setError,
     autoSaved,
@@ -91,7 +94,13 @@ const Create = ({ sharedClass = false }) => {
         setActiveTab(slugToTab[typeParam]);
       }
     }
-  }, [searchParams, setActiveTab, sharedClass]);
+    // ?design=v2 preselects the second design (e.g. from the release notes).
+    if (searchParams.get('design') === 'v2') {
+      if (typeParam === 'lab-report') setLabReportVersion('v2');
+      else if (typeParam === 'proposal') setProposalVersion('v2');
+      else if (!typeParam || typeParam === 'assignment') setAssignmentVersion('v2');
+    }
+  }, [searchParams, setActiveTab, sharedClass, setAssignmentVersion, setLabReportVersion, setProposalVersion]);
 
   // Check for unfinished drafts on mount
   useEffect(() => {
@@ -167,7 +176,7 @@ const Create = ({ sharedClass = false }) => {
         setProposalData(coverData);
       }
     }
-    toast.success('Restored unfinished draft!');
+    toast.success('Draft restored');
     setDraftPrompt(null);
   };
 
@@ -175,7 +184,7 @@ const Create = ({ sharedClass = false }) => {
     if (!draftPrompt) return;
     try {
       await fetch(`${API}/drafts/${draftPrompt._id}`, { method: 'DELETE', headers });
-      toast.info('Draft discarded.');
+      toast.info('Draft discarded');
     } catch {}
     setDraftPrompt(null);
   };
@@ -292,7 +301,7 @@ const Create = ({ sharedClass = false }) => {
     if (token && exportType !== 'CLOUD') {
       if (lastSavedHash !== currentHash) {
         try {
-          toast.info('Saving cover to cloud history…', { autoClose: 1500 });
+          toast.loading('Saving to history', { toastId: 'export' });
           const res = await fetch(`${API}/covers/save`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -304,17 +313,17 @@ const Create = ({ sharedClass = false }) => {
 
           if (res.ok) {
             setLastSavedHash(currentHash);
-            toast.success('✓ Cover saved to cloud history. Preparing download…', { autoClose: 2000 });
+            toast.loading('Saved · preparing download', { toastId: 'export' });
           } else {
-            toast.warn('Unable to save history. Download will continue…', { autoClose: 2000 });
+            toast.loading('Not saved to history · downloading', { toastId: 'export' });
           }
         } catch {
-          toast.warn('Unable to save history. Download will continue…', { autoClose: 2000 });
+          toast.loading('Not saved to history · downloading', { toastId: 'export' });
         }
       }
     } else if (token && exportType === 'CLOUD') {
       if (lastSavedHash === currentHash) {
-        toast.info('Cover is already saved to cloud history.');
+        toast.info('Already in your history');
         return;
       }
       try {
@@ -329,12 +338,12 @@ const Create = ({ sharedClass = false }) => {
 
         if (res.ok) {
           setLastSavedHash(currentHash);
-          toast.success('✓ Cover saved to cloud history successfully!');
+          toast.success('Saved to history');
         } else {
-          toast.error('Could not save cover to cloud.');
+          toast.error('Couldn’t save to history');
         }
       } catch {
-        toast.error('Error saving cover to cloud.');
+        toast.error('Couldn’t save to history');
       }
       return;
     }
@@ -414,26 +423,27 @@ const Create = ({ sharedClass = false }) => {
   };
 
   return (
-    <div className="min-h-screen pt-24 pb-16 w-full overflow-x-hidden bg-slate-50">
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        
-        {/* Workspace Page Header */}
-        <div className="space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+    <div className="lv2 min-h-screen pb-28 lg:pb-16 w-full overflow-x-hidden bg-slate-50">
+      {/* Workspace header */}
+      <section className="lv2-paper border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-24 pb-6 sm:pt-28 lg:pt-32 lg:pb-8 space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-black text-[#006A4E] uppercase tracking-wider mb-1">
-                <ShieldCheck className="h-4 w-4" />
-                <span>IIUC Academic Workspace</span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="h-px w-8 bg-[#006A4E]" />
+                <span className="lv2-mono text-[11px] uppercase tracking-[0.18em] text-[#006A4E]">Cover studio</span>
                 {lastDraftSavedTime && (
-                  <span className="ml-2 text-[10px] text-slate-400 font-normal">
-                    · Auto-saved at {lastDraftSavedTime}
-                  </span>
+                  <span className="lv2-mono text-[10px] text-slate-400">· Draft saved {lastDraftSavedTime}</span>
                 )}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                {sharedClass ? 'Your class cover' : 'Academic Document Workspace'}
+              <h1 className="mt-4 font-display font-extrabold text-slate-900 text-[2rem] sm:text-5xl tracking-[-0.03em] leading-[1.05]">
+                {sharedClass ? 'Your class cover.' : 'Make your cover.'}
               </h1>
-              {sharedClass && <p className="mt-1 text-sm text-slate-600">Enter your name and student ID to download your copy.</p>}
+              <p className="mt-3 text-slate-600 max-w-lg">
+                {sharedClass
+                  ? 'Your classmate filled in the course and teacher. Add your name and student ID, then download your copy.'
+                  : 'Choose a format, fill in the details, and download. The preview updates as you type.'}
+              </p>
             </div>
 
             <StudentProfileCard
@@ -445,16 +455,15 @@ const Create = ({ sharedClass = false }) => {
             />
           </div>
 
-          {/* Format Selector Bar */}
           {touring && <WelcomeTour />}
           {!sharedClass && <DocumentSelector />}
         </div>
+      </section>
 
-        {/* 2-Column Professional Workspace Grid */}
+      <div className="w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-8 lg:pt-10">
+        {/* Form + live preview */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Left Column: Form Controls Workspace */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lv2-form lg:col-span-6 space-y-6">
             {activeTab === 'assignment' && <AssignmentForm />}
             {activeTab === 'labReport' && <LabReportForm />}
             {activeTab === 'labIndex' && <LabIndexForm />}
@@ -463,75 +472,51 @@ const Create = ({ sharedClass = false }) => {
           </div>
 
           {/* Right Column: Live A4 Document Preview Panel */}
-          <div className="lg:col-span-6">
-            {/* Assignment Template Version Switcher */}
-            {activeTab === 'assignment' && (
-              <div className="flex items-center justify-end gap-2 mb-3">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Template:</span>
-                <div className="flex items-center gap-1 bg-slate-100 rounded-full p-0.5">
-                  <button
-                    onClick={() => setAssignmentVersion('v1')}
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer ${
-                      assignmentVersion === 'v1'
-                        ? 'bg-white text-[#006A4E] shadow-sm border border-slate-200'
-                        : 'text-slate-400 hover:text-slate-600'
-                    }`}
-                  >
-                    Classic V1
-                  </button>
-                  <button
-                    onClick={() => setAssignmentVersion('v2')}
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer flex items-center gap-1 ${
-                      assignmentVersion === 'v2'
-                        ? 'bg-[#006A4E] text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-600'
-                    }`}
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    Premium V2
-                  </button>
+          <div id="cover-preview" className="lg:col-span-6 scroll-mt-20">
+            {/* Design version switcher (assignment, lab report & proposal have two designs) */}
+            {(() => {
+              const designs = {
+                assignment: [assignmentVersion, setAssignmentVersion, 'Editorial V2'],
+                labReport: [labReportVersion, setLabReportVersion, 'Editorial V2'],
+                proposal: [proposalVersion, setProposalVersion, 'Modern V2'],
+              }[activeTab];
+              if (!designs) return null;
+              const [current, setVersion, v2Label] = designs;
+              const options = [['v1', 'Classic V1'], ['v2', v2Label]];
+              return (
+                <div className="flex items-center justify-between sm:justify-end gap-3 mb-3">
+                  <span className="lv2-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">Design</span>
+                  <div className="inline-flex items-center rounded-full border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label="Cover design">
+                    {options.map(([v, label]) => (
+                      <button
+                        key={v}
+                        type="button"
+                        role="radio"
+                        aria-checked={current === v}
+                        onClick={() => setVersion(v)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-300 ${
+                          current === v ? 'bg-[#1a1a50] text-white' : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-            {/* Proposal Template Version Switcher */}
-            {activeTab === 'proposal' && (
-              <div className="flex items-center justify-end gap-2 mb-3">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Template:</span>
-                <div className="flex items-center gap-1 bg-slate-100 rounded-full p-0.5">
-                  <button
-                    onClick={() => setProposalVersion('v1')}
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer ${
-                      proposalVersion === 'v1'
-                        ? 'bg-white text-[#006A4E] shadow-sm border border-slate-200'
-                        : 'text-slate-400 hover:text-slate-600'
-                    }`}
-                  >
-                    Classic V1
-                  </button>
-                  <button
-                    onClick={() => setProposalVersion('v2')}
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer flex items-center gap-1 ${
-                      proposalVersion === 'v2'
-                        ? 'bg-[#006A4E] text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-600'
-                    }`}
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    Modern V2
-                  </button>
-                </div>
-              </div>
-            )}
+              );
+            })()}
             <PreviewPanel
               shareControl={(activeTab === 'assignment' || activeTab === 'labReport') && (
                 <ClassShareButton type={activeTab} design={activeTab === 'assignment' ? assignmentVersion : 'v1'} data={currentData} />
               )}
-              title="Live A4 Document Preview"
+              title="Live preview"
               badge={
                 activeTab === 'assignment' && assignmentVersion === 'v2'
-                  ? 'Assignment Cover V2.0 ✦'
+                  ? 'Assignment Cover · Editorial V2'
+                  : activeTab === 'labReport' && labReportVersion === 'v2'
+                  ? 'Lab Report Cover · Editorial V2'
                   : activeTab === 'proposal' && proposalVersion === 'v2'
-                  ? 'Proposal Cover V2.0 ✦'
+                  ? 'Proposal Cover · Modern V2'
                   : getActiveLabel()
               }
               error={error}
@@ -544,7 +529,8 @@ const Create = ({ sharedClass = false }) => {
             >
               {activeTab === 'assignment' && assignmentVersion === 'v2' && <AssignmentCoverV2 data={currentData} />}
               {activeTab === 'assignment' && assignmentVersion !== 'v2' && <AssignmentCover data={currentData} />}
-              {activeTab === 'labReport' && <LabReportCover data={currentData} />}
+              {activeTab === 'labReport' && labReportVersion === 'v2' && <LabReportCoverV2 data={currentData} />}
+              {activeTab === 'labReport' && labReportVersion !== 'v2' && <LabReportCover data={currentData} />}
               {activeTab === 'labIndex' && <LabIndexCover data={currentData} />}
               {activeTab === 'project' && <ProjectCover {...currentData} />}
               {activeTab === 'proposal' && proposalVersion === 'v2' && <ProposalCoverV2 data={currentData} />}
@@ -553,6 +539,26 @@ const Create = ({ sharedClass = false }) => {
           </div>
         </div>
 
+      </div>
+
+      {/* Mobile action bar: preview and download stay one tap away */}
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center gap-3 max-w-xl mx-auto">
+          <button
+            type="button"
+            onClick={() => document.getElementById('cover-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="flex-1 h-12 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800"
+          >
+            Preview
+          </button>
+          <button
+            type="button"
+            onClick={handlePDFDownload}
+            className="flex-[1.4] h-12 rounded-xl bg-[#006A4E] text-white text-sm font-semibold active:bg-[#00523d]"
+          >
+            {attachedPdf ? 'Download merged PDF' : 'Download PDF'}
+          </button>
+        </div>
       </div>
 
       {/* Restore Draft Prompt Modal */}
@@ -645,7 +651,8 @@ const Create = ({ sharedClass = false }) => {
         <div ref={componentRef}>
           {activeTab === 'assignment' && assignmentVersion === 'v2' && <AssignmentCoverV2 data={currentData} />}
           {activeTab === 'assignment' && assignmentVersion !== 'v2' && <AssignmentCover data={currentData} />}
-          {activeTab === 'labReport' && <LabReportCover data={currentData} />}
+          {activeTab === 'labReport' && labReportVersion === 'v2' && <LabReportCoverV2 data={currentData} />}
+          {activeTab === 'labReport' && labReportVersion !== 'v2' && <LabReportCover data={currentData} />}
           {activeTab === 'labIndex' && <LabIndexCover data={currentData} />}
           {activeTab === 'project' && <ProjectCover {...currentData} />}
           {activeTab === 'proposal' && proposalVersion === 'v2' && <ProposalCoverV2 data={currentData} />}

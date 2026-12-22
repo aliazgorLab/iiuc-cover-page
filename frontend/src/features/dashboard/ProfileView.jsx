@@ -15,10 +15,10 @@ export const ProfileView = () => {
   const profile = user?.academicProfile || user?.academicInfo || {};
   const [name, setName] = useState(profile.studentName || profile.name || studentName || user?.name || '');
   const [id, setId] = useState(profile.studentId || studentId || user?.studentId || '');
-  const [dept, setDept] = useState(profile.department || departmentName || user?.department || 'CSE');
-  const [batch, setBatch] = useState(profile.batch || user?.batch || '58th');
-  const [semester, setSemester] = useState(profile.semester || user?.semester || '5th');
-  const [section, setSection] = useState(profile.section || user?.section || 'A');
+  const [dept, setDept] = useState(profile.department || departmentName || user?.department || '');
+  const [batch, setBatch] = useState(profile.batch || user?.batch || '');
+  const [semester, setSemester] = useState(profile.semester || user?.semester || '');
+  const [section, setSection] = useState(profile.section || user?.section || '');
   const [isSaving, setIsSaving] = useState(false);
 
   const DEPARTMENT_OPTIONS = [
@@ -26,6 +26,7 @@ export const ProfileView = () => {
     'EEE',
     'CE',
     'ETE',
+    'CCE',
     'ELL',
     'LAW',
     'Pharmacy',
@@ -41,7 +42,7 @@ export const ProfileView = () => {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!name.trim() || !id.trim() || !dept.trim() || !batch.trim() || !semester.trim() || !section.trim()) {
-      toast.error('Please fill in all required academic profile fields.');
+      toast.error('Fill in every profile field');
       return;
     }
 
@@ -99,9 +100,9 @@ export const ProfileView = () => {
         semester: semester.trim(),
       });
 
-      toast.success('Academic Profile updated & saved successfully!');
+      toast.success('Profile saved');
     } catch (err) {
-      toast.error(err.message || 'Profile update failed.');
+      toast.error(err.message || 'Profile not saved. Try again');
     } finally {
       setIsSaving(false);
     }
@@ -208,6 +209,7 @@ export const ProfileView = () => {
                 onChange={(e) => setDept(e.target.value)}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:border-[#006A4E] focus:ring-2 focus:ring-[#006A4E]/20 transition-all outline-none"
               >
+                <option value="" disabled>Select department</option>
                 {DEPARTMENT_OPTIONS.map((d) => (
                   <option key={d} value={d}>
                     {d}
@@ -232,6 +234,7 @@ export const ProfileView = () => {
                   onChange={(e) => setSemester(e.target.value)}
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:border-[#006A4E] focus:ring-2 focus:ring-[#006A4E]/20 transition-all outline-none"
                 >
+                  <option value="" disabled>Select semester</option>
                   {['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'].map((s) => (
                     <option key={s} value={s}>
                       {s}

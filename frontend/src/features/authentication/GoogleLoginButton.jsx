@@ -16,7 +16,7 @@ export const GoogleLoginButton = () => {
   const handleGoogleSuccess = async (credentialResponse) => {
     if (isLoginProcessing) return;
     setIsLoginProcessing(true);
-    toast.info('Verifying IIUC Academic Identity with Server...');
+    toast.loading('Signing in', { toastId: 'auth' });
 
     try {
       const response = await fetch(`${API_BASE_URL}/auth/google`, {
@@ -32,7 +32,7 @@ export const GoogleLoginButton = () => {
       if (!response.ok || !data.user || !data.token) {
         toast.error(
           data.message ||
-            'Access Restricted: Only official IIUC academic email accounts are authorized.'
+            'Use your IIUC student email'
         );
         return;
       }
@@ -49,11 +49,11 @@ export const GoogleLoginButton = () => {
         );
       }
 
-      toast.success(`Welcome, ${data.user.name}! IIUC Academic Sign-In verified.`);
+      toast.success('Signed in', { toastId: 'auth' });
       navigate('/dashboard?tour=1', { replace: true });
     } catch (error) {
       console.error('Google Server Verification Error:', error);
-      toast.error('Unable to connect to IIUC Auth Server.');
+      toast.error('Can’t reach the server. Try again', { toastId: 'auth' });
     } finally {
       setIsLoginProcessing(false);
     }
@@ -61,7 +61,7 @@ export const GoogleLoginButton = () => {
 
   const handleGoogleError = () => {
     if (isLoginProcessing) return;
-    toast.error('Google Sign-In popup closed or failed to authorize.');
+    toast.error('Sign-in cancelled', { toastId: 'auth' });
   };
 
   return (

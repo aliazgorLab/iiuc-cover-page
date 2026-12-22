@@ -73,6 +73,31 @@ Under the **Environment** tab, add the following key-value pairs:
 
 ---
 
+## Admin analytics on Firebase Spark
+
+The production Dashboard and Analytics pages call the Vercel function at
+`/api/admin-analytics`. It verifies the portal session with the existing authentication
+API and checks the account's current role and analytics permission on every request.
+It stores totals and chart data in the default Firestore database at
+`adminAnalytics/overview`. After 60 seconds, the next authorized request refreshes
+the snapshot from the student, teacher, course and cover collections in MongoDB.
+
+Configure these variables for the **Production** environment of the Vercel frontend project.
+
+| Variable | Value |
+| --- | --- |
+| `ANALYTICS_MONGODB_URI` | A server-only read-only connection string for the portal database, including its database name |
+| `ANALYTICS_FIREBASE_SERVICE_ACCOUNT` | A server-only service account JSON credential with Firestore read and write access in the production project |
+| `VITE_FIREBASE_PROJECT_ID` | `iiuccoverpage-8edd3` |
+| `VITE_API_URL` | The HTTPS portal API used for sign-in |
+
+Mark the two server-only values as sensitive and keep them out of browser-prefixed
+variables. Redeploy the frontend after configuring them. Open Dashboard as an
+authorized admin, then open Analytics. Both should show the same student and cover
+totals. The first authorized request creates the snapshot. Direct client reads and
+writes stay denied by the production Firestore rules. Vite development continues
+to use the local Express analytics endpoint.
+
 ## 4. Google OAuth 2.0 Production Setup
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/).

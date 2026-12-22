@@ -1,0 +1,84 @@
+/* Release notes panel — same "print studio" language as the landing page:
+   paper grid, mono labels, one easing curve, no looping decoration. */
+
+.rn {
+  --rn-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --rn-navy: #1a1a50;
+  --rn-green: #006A4E;
+  --rn-gold: #F3CF45;
+}
+
+.rn-mono {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em;
+}
+
+.rn-paper {
+  background-color: #fbfcfd;
+  background-image:
+    linear-gradient(to right, rgba(26, 26, 80, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(26, 26, 80, 0.05) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Dialog + backdrop */
+.rn[open] { animation: rn-sheet-in 520ms var(--rn-ease) both; }
+.rn[open]::backdrop { animation: rn-fade-in 360ms var(--rn-ease) both; }
+.rn.is-closing { animation: rn-sheet-out 200ms ease-in both; }
+.rn.is-closing::backdrop { animation: rn-fade-out 200ms ease-in both; }
+
+@keyframes rn-sheet-in {
+  from { opacity: 0; transform: translateY(28px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rn-sheet-out {
+  to { opacity: 0; transform: translateY(14px) scale(0.99); }
+}
+@keyframes rn-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rn-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Headline lines rise out of a mask */
+.rn-line { display: block; overflow: hidden; padding-bottom: 0.08em; }
+.rn-line > span { display: block; }
+.rn[open] .rn-line > span { animation: rn-rise 760ms var(--rn-ease) both; animation-delay: calc(120ms + var(--i, 0) * 90ms); }
+@keyframes rn-rise { from { transform: translateY(105%); } to { transform: none; } }
+
+/* Gold underline draws in under the key phrase */
+.rn-underline { position: relative; white-space: nowrap; isolation: isolate; }
+.rn-underline::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0.06em; height: 0.28em;
+  background: var(--rn-gold); z-index: -1; transform-origin: left; transform: scaleX(0);
+}
+.rn[open] .rn-underline::after { animation: rn-draw 700ms var(--rn-ease) 520ms both; }
+@keyframes rn-draw { to { transform: scaleX(1); } }
+
+/* The cover thumbnail settles onto the desk */
+.rn-thumb { transform: rotate(-3deg); }
+.rn[open] .rn-thumb { animation: rn-thumb 900ms var(--rn-ease) 200ms both; }
+@keyframes rn-thumb {
+  from { opacity: 0; transform: translateY(26px) rotate(2deg); }
+  to { opacity: 1; transform: rotate(-3deg); }
+}
+
+/* Crop marks around the thumbnail */
+.rn-crop { position: absolute; width: 12px; height: 12px; border: 0 solid #94a3b8; }
+.rn-crop.tl { top: -10px; left: -10px; border-right-width: 1px; border-bottom-width: 1px; }
+.rn-crop.tr { top: -10px; right: -10px; border-left-width: 1px; border-bottom-width: 1px; }
+.rn-crop.bl { bottom: -10px; left: -10px; border-right-width: 1px; border-top-width: 1px; }
+.rn-crop.br { bottom: -10px; right: -10px; border-left-width: 1px; border-top-width: 1px; }
+
+/* Change list — rows stagger in, numbered with a counter */
+.rn-list { counter-reset: rn; }
+.rn-row { counter-increment: rn; }
+.rn-row .rn-no::before { content: counter(rn, decimal-leading-zero); }
+.rn[open] .rn-row { animation: rn-row 560ms var(--rn-ease) both; animation-delay: calc(320ms + var(--i, 0) * 70ms); }
+@keyframes rn-row {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rn[open], .rn[open]::backdrop, .rn.is-closing, .rn.is-closing::backdrop,
+  .rn[open] .rn-line > span, .rn[open] .rn-thumb, .rn[open] .rn-row { animation: none; }
+  .rn-underline::after, .rn[open] .rn-underline::after { animation: none; transform: scaleX(1); }
+}

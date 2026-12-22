@@ -1,12 +1,18 @@
 /**
- * IIUC Institutional SaaS — Toast Notification Store & Dispatcher
- * Controls Framer Motion glassmorphism toast queue.
+ * Toast store behind the top-centre status pill.
+ *
+ * One message is shown at a time: a new message replaces the current one,
+ * and a message sent with the same id (e.g. "Preparing PDF" → "PDF downloaded")
+ * updates the pill in place instead of popping a new one.
  */
+
+const DEFAULT_MS = { success: 2600, info: 2600, warning: 3600, error: 4200, loading: 0 };
 
 class ToastStore {
   constructor() {
     this.listeners = new Set();
     this.toasts = [];
+    this.timers = new Map();
   }
 
   subscribe(listener) {
@@ -19,56 +25,44 @@ class ToastStore {
   }
 
   addToast(type, titleOrMsg, description = null, options = {}) {
-    const id = options.id || 'toast-' + Math.random().toString(36).substr(2, 9);
-    
-    // Parse title & description
+    // Support both toast(msg, options) and toast(msg, description, options).
+    if (description && typeof description === 'object') {
+      options = description;
+      description = null;
+    }
+    options = options || {};
+
     let title = titleOrMsg;
     let desc = description;
-
     if (typeof titleOrMsg === 'object' && titleOrMsg !== null) {
       title = titleOrMsg.title || titleOrMsg.message || 'Notification';
       desc = titleOrMsg.description || null;
     }
+    // The icon already says "done", so drop leading tick marks from older messages.
+    title = String(title ?? '').replace(/^\s*[✓✔]\s*/, '').replace(/!+$/, '');
 
-    if (typeof description === 'object' && description !== null && !options.duration) {
-      options = description;
-      desc = null;
-    }
+    const id = options.toastId || options.id || 'toast-' + Math.random().toString(36).slice(2, 11);
+    const autoClose = typeof options.autoClose === 'number' ? options.autoClose : undefined;
+    const duration = options.duration ?? autoClose ?? DEFAULT_MS[type] ?? 2600;
 
-    const duration = options.duration ?? (type === 'loading' ? 0 : 4000);
-
-    const toastItem = {
-      id,
-      type, // 'success' | 'error' | 'warning' | 'info' | 'loading'
-      title,
-      description: desc,
-      duration,
-      createdAt: Date.now(),
-    };
-
-    // Replace if existing ID (e.g. loading -> success)
-    const existingIndex = this.toasts.findIndex((t) => t.id === id);
-    if (existingIndex > -1) {
-      this.toasts[existingIndex] = toastItem;
-    } else {
-      this.toasts = [toastItem, ...this.toasts.slice(0, 4)]; // Max 5 toasts visible
-    }
-
+    this.toasts = [{ id, type, title, description: desc, duration, createdAt: Date.now() }];
     this.notify();
 
+    clearTimeout(this.timers.get(id));
     if (duration > 0) {
-      setTimeout(() => {
-        this.dismiss(id);
-      }, duration);
+      this.timers.set(id, setTimeout(() => this.dismiss(id), duration));
     }
-
     return id;
   }
 
   dismiss(id) {
     if (!id) {
+      this.timers.forEach(clearTimeout);
+      this.timers.clear();
       this.toasts = [];
     } else {
+      clearTimeout(this.timers.get(id));
+      this.timers.delete(id);
       this.toasts = this.toasts.filter((t) => t.id !== id);
     }
     this.notify();

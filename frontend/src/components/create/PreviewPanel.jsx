@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
-import { Eye, ShieldCheck, AlertCircle, ZoomIn, ZoomOut, RotateCcw, Maximize2, X } from 'lucide-react';
-import A4Preview from '../A4Preview';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, ZoomIn, ZoomOut, Maximize2, X } from 'lucide-react';
 import ExportButton from '../ExportButton';
 import PdfAttachmentUploader from '../PdfAttachmentUploader';
+import ScaledA4 from '../../features/templates/ScaledA4';
+
+const ZOOMS = [1, 1.25, 1.5, 2];
 
 export const PreviewPanel = ({
   title,
@@ -17,100 +19,117 @@ export const PreviewPanel = ({
   onAttachPdf,
   onRemovePdf,
 }) => {
-  const [zoomLevel, setZoomLevel] = useState(1);
+  const [zoomIdx, setZoomIdx] = useState(0);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const zoom = ZOOMS[zoomIdx];
 
-  const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.15, 1.5));
-  const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 0.15, 0.7));
-  const handleResetZoom = () => setZoomLevel(1);
+  useEffect(() => {
+    if (!fullscreenOpen) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setFullscreenOpen(false);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [fullscreenOpen]);
 
   return (
     <div className="space-y-4 lg:sticky lg:top-20 h-fit">
-      {/* Validation Error Alert Banner */}
       {error && (
-        <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeInUp">
+        <div role="alert" className="p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm font-semibold flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Preview Controls Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={handleZoomIn}
-            className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
-            title="Zoom In (+)"
-          >
-            <ZoomIn className="h-4 w-4" />
-          </button>
-          <button
-            onClick={handleZoomOut}
-            className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
-            title="Zoom Out (-)"
-          >
-            <ZoomOut className="h-4 w-4" />
-          </button>
-          <button
-            onClick={handleResetZoom}
-            className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
-            title="Reset Zoom"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
-          <span className="text-[10px] font-mono font-bold text-slate-400 ml-1">
-            {Math.round(zoomLevel * 100)}%
-          </span>
-        </div>
-
-        <button
-          onClick={() => setFullscreenOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
-        >
-          <Maximize2 className="h-3.5 w-3.5" />
-          <span>Fullscreen</span>
-        </button>
-      </div>
-
-      {/* A4 Document Preview Frame */}
-      <div style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'top center', transition: 'transform 0.2s ease-out' }}>
-        <A4Preview title={title || 'Live Document Preview'} badge={badge || 'A4 Portrait'}>
-          {children}
-        </A4Preview>
-      </div>
-
-      {/* Smart PDF Attachment Uploader */}
-      <PdfAttachmentUploader
-        attachedPdf={attachedPdf}
-        onAttach={onAttachPdf}
-        onRemove={onRemovePdf}
-      />
-
-      {/* Export Action Controls */}
-      {shareControl}
-      <ExportButton
-        onDownloadPDF={onPDFDownload}
-        onDownloadJPG={onJPGDownload}
-        onSaveCloud={onSaveCloud}
-        attachedPdf={attachedPdf}
-      />
-
-      {/* Fullscreen Preview Modal */}
-      {fullscreenOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md flex flex-col items-center justify-center p-4">
-          <div className="w-full max-w-4xl flex items-center justify-between text-white mb-3 px-2">
-            <span className="text-sm font-black tracking-tight">{title} — Fullscreen Workspace</span>
+      {/* Preview */}
+      <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
+          <div className="min-w-0">
+            <div className="lv2-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">{title || 'Live preview'}</div>
+            <div className="font-display font-bold text-slate-900 tracking-tight truncate">{badge || 'A4 portrait'}</div>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
             <button
-              onClick={() => setFullscreenOpen(false)}
-              className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer"
+              type="button"
+              onClick={() => setZoomIdx((i) => Math.max(0, i - 1))}
+              disabled={zoomIdx === 0}
+              className="h-8 w-8 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30 transition-colors"
+              aria-label="Zoom out"
             >
-              <X className="h-5 w-5" />
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <span className="lv2-mono text-[11px] text-slate-500 w-10 text-center">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              onClick={() => setZoomIdx((i) => Math.min(ZOOMS.length - 1, i + 1))}
+              disabled={zoomIdx === ZOOMS.length - 1}
+              className="h-8 w-8 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30 transition-colors"
+              aria-label="Zoom in"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setFullscreenOpen(true)}
+              className="ml-1 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Full size</span>
             </button>
           </div>
-          <div className="w-full max-w-4xl max-h-[85vh] overflow-y-auto bg-slate-100 rounded-2xl p-6 flex justify-center">
-            <div className="transform scale-90 sm:scale-100 origin-top">
+        </div>
+        <div className="lv2-paper p-4 sm:p-6 overflow-auto max-h-[78vh]">
+          <div className="mx-auto transition-[width] duration-300" style={{ width: `${zoom * 100}%`, maxWidth: zoom === 1 ? 'min(560px, calc((78vh - 3rem) * 0.7096))' : 'none' }}>
+            <ScaledA4 className="shadow-[0_1px_1px_rgba(15,23,42,0.04),0_8px_16px_-6px_rgba(15,23,42,0.08),0_28px_60px_-20px_rgba(15,23,42,0.22)]">
               {children}
+            </ScaledA4>
+          </div>
+        </div>
+        <div className="flex items-center justify-between px-4 py-2.5 border-t border-slate-200 lv2-mono text-[10px] uppercase tracking-wider text-slate-400">
+          <span>A4 · 210 × 296 mm</span>
+          <span>Updates as you type</span>
+        </div>
+      </div>
+
+      <PdfAttachmentUploader attachedPdf={attachedPdf} onAttach={onAttachPdf} onRemove={onRemovePdf} />
+
+      {shareControl}
+      <div id="cover-export">
+        <ExportButton
+          onDownloadPDF={onPDFDownload}
+          onDownloadJPG={onJPGDownload}
+          onSaveCloud={onSaveCloud}
+          attachedPdf={attachedPdf}
+        />
+      </div>
+
+      {fullscreenOpen && (
+        <div
+          className="fixed inset-0 z-[70] bg-[#1a1a50]/85 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full size preview"
+          onClick={() => setFullscreenOpen(false)}
+        >
+          <div className="w-full max-w-[min(92vw,calc((100dvh-110px)*0.7096))]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-4 mb-3 text-white">
+              <div className="min-w-0">
+                <div className="lv2-mono text-[10px] uppercase tracking-[0.16em] text-[#F3CF45]">A4 · 210 × 296 mm</div>
+                <div className="font-display font-bold truncate">{badge}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFullscreenOpen(false)}
+                className="shrink-0 h-9 w-9 grid place-items-center rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+                aria-label="Close full size preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
+            <ScaledA4 className="shadow-2xl">{children}</ScaledA4>
           </div>
         </div>
       )}

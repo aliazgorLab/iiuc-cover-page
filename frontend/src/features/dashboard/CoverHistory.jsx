@@ -47,7 +47,7 @@ export const CoverHistory = () => {
         setCovers(list);
       }
     } catch {
-      toast.error('Failed to fetch cover history.');
+      toast.error('Couldn’t load your history');
     } finally {
       setIsLoading(false);
     }
@@ -65,14 +65,14 @@ export const CoverHistory = () => {
       });
 
       if (response.ok) {
-        toast.success('Cover page removed from history.');
+        toast.success('Removed from history');
         setCovers((prev) => (Array.isArray(prev) ? prev.filter((c) => c._id !== id) : []));
         if (previewCover && previewCover._id === id) setPreviewCover(null);
       } else {
-        toast.error('Could not delete cover.');
+        toast.error('Couldn’t remove cover');
       }
     } catch {
-      toast.error('Error deleting cover.');
+      toast.error('Couldn’t remove cover');
     }
   };
 
@@ -94,13 +94,13 @@ export const CoverHistory = () => {
       if (setProjectData) setProjectData(data);
     }
 
-    toast.info(`Restored ${cover.coverType} into workspace.`);
+    toast.success('Opened in editor');
     navigate('/create');
   };
 
   const handleDuplicate = (cover) => {
     handleEdit(cover);
-    toast.success('Cover payload cloned into active workspace!');
+    toast.success('Copied to editor');
   };
 
   // Filter & Search Logic
